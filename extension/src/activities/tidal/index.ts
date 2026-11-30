@@ -1,0 +1,161 @@
+import { PRESENCE_ASSET_KEYS } from '../../constants/presenceAssets';
+import { Presence } from '../../presence/Presence';
+import { PlaybackAnchor } from '../../utils/PlaybackAnchor';
+import { parseClock } from '../../utils/parseClock';
+import { urlLike } from '../../utils/urlLike';
+
+const presence = new Presence({
+  clientId: import.meta.env.VITE_DISCORD_CLIENT_ID,
+});
+
+const anchor = new PlaybackAnchor();
+let pausedConfirmTicks = 0;
+
+function text(sel: string): string {
+  return document.querySelector<HTMLElement>(sel)?.textContent?.trim() ?? '';
+}
+
+function currentTrackUrl(): string | undefined {
+  const href = document
+    .querySelector<HTMLAnchorElement>('[data-test="footer-track-title"] a')
+    ?.getAttribute('href');
+  if (!href) return undefined;
+  try {
+    return new URL(href, window.location.origin).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+function currentArtworkUrl(): string | undefined {
+  const src = document
+    .querySelector<HTMLImageElement>('[data-test="current-media-imagery"] img')
+    ?.getAttribute('src');
+  if (!src) return undefined;
+
+  // new URL(src, origin) only applies the base to a relative reference —
+  // an absolute string (e.g. a stray "javascript:"/"data:" src) parses with
+  // its own scheme intact, so gate the result through urlLike() as well.
+  try {
+    const resolved = new URL(src, window.location.origin).toString();
+    return urlLike(resolved) ? resolved : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function isPlaying(): boolean {
+  const msState = navigator.mediaSession?.playbackState;
+  if (msState === 'playing') return true;
+  if (msState === 'paused') return false;
+
+  const media = document.querySelector<HTMLMediaElement>('audio, video');
+  if (media) return !media.paused && !media.ended;
+
+  // Fallback to control semantics if media state is unavailable.
+  if (
+    document.querySelector(
+      '[aria-label*="Pause" i], [title*="Pause" i], [data-test*="pause" i]',
+    )
+  ) {
+    return true;
+  }
+  if (
+    document.querySelector(
+      '[aria-label*="Play" i], [title*="Play" i], [data-test*="play" i]',
+    )
+  ) {
+    return false;
+  }
+
+  // Bias toward playing if detection is inconclusive to avoid false clears.
+  return true;
+}
+
+presence.on('UpdateData', () => {
+  const title = text(
+    '[data-test="footer-track-title"] a, [data-test="footer-track-title"]',
+  );
+  const artist = text('[data-test="footer-player"] a[href*="/artist/"]');
+  const collection = text(
+    '[data-test="footer-player"] a[href*="/playlist/"], [data-test="footer-player"] a[href*="/album/"]',
+  );
+  // Prefer the album from the Media Session API — it reflects the actual
+  // album regardless of playlist context. The DOM link picks up playlist
+  // names when playing from a queue, which breaks the MusicBrainz lookup.
+  const albumName =
+    navigator.mediaSession?.metadata?.album ||
+    text('[data-test="footer-player"] a[href*="/album/"]') ||
+    undefined;
+
+  if (!title) {
+    presence.clearPresenceData();
+    return;
+  }
+
+  const current =
+    parseClock(
+      text('[data-test="current-time"] time, [data-test="current-time"]'),
+    ) ?? 0;
+  const duration =
+    parseClock(text('[data-test="duration"] time, [data-test="duration"]')) ??
+    0;
+  const trackUrl = currentTrackUrl();
+  const artUrl = currentArtworkUrl();
+
+  const paused = !isPlaying();
+  pausedConfirmTicks = paused ? pausedConfirmTicks + 1 : 0;
+
+  const { timestamps } = anchor.update(
+    trackUrl ?? '',
+    current,
+    duration,
+    paused,
+  );
+
+  if (paused) {
+    // Require two consecutive paused ticks before clearing. This avoids
+    // transient DOM/control-state glitches dropping activity mid-song.
+    if (pausedConfirmTicks === 2) {
+      presence.clearPresenceData();
+    }
+    return;
+  }
+
+  presence.setActivity({
+    applicationId: import.meta.env.VITE_DISCORD_CLIENT_ID,
+    name: artist || 'TIDAL',
+    type: 2,
+    details: title,
+    state: artist ? `by ${artist}` : 'TIDAL',
+    startTimestamp: timestamps?.start,
+    endTimestamp: timestamps?.end,
+    largeImageKey: artUrl,
+    largeImageText: albumName || collection || undefined,
+    largeImageUrl: trackUrl,
+    smallImageKey: PRESENCE_ASSET_KEYS.tidalLogo,
+    smallImageText: 'TIDAL',
+    buttons: trackUrl
+      ? [{ label: 'Listen on TIDAL', url: trackUrl }]
+      : undefined,
+  });
+});
+
+// ── Event-driven updates ─────────────────────────────────────────────────────
+const signal = presence.freshSignal();
+const trigger = () => presence.triggerUpdate();
+
+// pause must fire immediately — critical for lock-release speed.
+// play is delayed: mediaSession.metadata lags the play event at track
+// transitions, so firing immediately would send the previous song's info.
+// The footer-title MutationObserver below handles the actual metadata update.
+document.addEventListener('pause', trigger, { capture: true, signal });
+// scheduleTrigger cancels any pending timers from a previous play event so
+// rapid song skips don't leave overlapping callbacks with stale metadata.
+document.addEventListener('play', () => presence.scheduleTrigger(300), {
+  capture: true,
+  signal,
+});
+
+// Observe the footer track title for immediate track-change detection.
+presence.watchSelector('[data-test="footer-track-title"]', signal);
