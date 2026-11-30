@@ -1,0 +1,35 @@
+name: Windows package
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+      - name: Test Discord protocol against a Windows named pipe
+        run: node --test companion/host.test.cjs extension/worker.test.cjs
+      - name: Build the Windows companion
+        run: node --build-sea companion/sea.json
+      - name: Verify the packaged native host starts
+        shell: pwsh
+        run: |
+          cmd /c "windows\MeCurrently.exe < NUL"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MeCurrently-Windows
+          path: |
+            extension/
+            windows/
+            README.md
+            LICENSE
+          if-no-files-found: error

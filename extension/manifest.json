@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "MeCurrently",
+  "description": "Show your YouTube Music listening activity on Discord.",
+  "version": "1.0.0",
+  "permissions": ["nativeMessaging", "storage", "alarms"],
+  "host_permissions": ["https://music.youtube.com/*"],
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "action": {"default_popup": "popup.html"},
+  "content_scripts": [{"matches": ["https://music.youtube.com/*"], "js": ["player.js"]}]
+}

@@ -1,0 +1,7 @@
+{
+  "main": "companion/host.cjs",
+  "output": "windows/MeCurrently.exe",
+  "disableExperimentalSEAWarning": true,
+  "useCodeCache": false,
+  "execArgvExtension": "none"
+}

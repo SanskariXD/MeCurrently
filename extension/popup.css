@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  --page: #fcf8ff;
+  --text: #211c29;
+  --muted: #5e556b;
+  --surface: #f2ecfa;
+  --tonal: #eaddff;
+  --accent: #5f458f;
+  --on-accent: #fff;
+  --line: #d7cce5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #181420;
+    --text: #f0e9fa;
+    --muted: #cfc1dd;
+    --surface: #262031;
+    --tonal: #3b2c55;
+    --accent: #d2baff;
+    --on-accent: #2d194c;
+    --line: #51455e;
+  }
+}
+* { box-sizing: border-box; }
+body { width: 360px; margin: 0; padding: 20px; background: var(--page); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+header, .track-row, .sharing, .connection { display: flex; align-items: center; gap: 12px; }
+header { margin-bottom: 20px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 22px; font-weight: 650; line-height: 1.2; }
+p { color: var(--muted); }
+.mark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 17px; background: var(--accent); color: var(--on-accent); font-size: 27px; }
+section { border-radius: 24px; padding: 16px; }
+.track { background: var(--tonal); margin-bottom: 10px; }
+.track h2 { font-size: 12px; font-weight: 650; color: var(--muted); margin-bottom: 12px; }
+.track img { width: 52px; height: 52px; object-fit: cover; border-radius: 12px; }
+.track-copy { min-width: 0; overflow-wrap: anywhere; }
+.track strong { font-size: 16px; }
+.controls { background: var(--surface); }
+.sharing, .connection { justify-content: space-between; }
+.sharing { font-weight: 600; cursor: pointer; }
+.connection { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.connection p { overflow-wrap: anywhere; }
+input { accent-color: var(--accent); width: 20px; height: 20px; }
+button { border: 0; border-radius: 999px; background: var(--tonal); color: var(--text); padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+a { color: var(--accent); font-weight: 600; text-decoration: none; }
+footer { text-align: center; margin-top: 16px; font-size: 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

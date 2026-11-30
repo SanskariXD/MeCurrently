@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeCurrently</title>
+<link rel="stylesheet" href="popup.css">
+<header>
+  <span class="mark" aria-hidden="true">♫</span>
+  <div><h1>MeCurrently</h1><p>Discord activity</p></div>
+</header>
+<main>
+  <section class="track" aria-labelledby="track-label">
+    <h2 id="track-label">Now playing</h2>
+    <div class="track-row">
+      <img alt="" id="art" hidden>
+      <div class="track-copy"><strong id="title">Waiting for music</strong><p id="artist">Play a song on YouTube Music.</p></div>
+    </div>
+  </section>
+  <section class="controls">
+    <label class="sharing"><span>Share on Discord</span><input type="checkbox" role="switch" id="sharing" disabled></label>
+    <div class="connection">
+      <p id="status" role="status">Connecting to Windows companion</p>
+      <button type="button" id="reconnect">Retry</button>
+    </div>
+  </section>
+</main>
+<footer><a href="https://music.youtube.com/" target="_blank" rel="noopener">Open YouTube Music ↗</a></footer>
+<script src="popup.js" type="module"></script>
+</html>

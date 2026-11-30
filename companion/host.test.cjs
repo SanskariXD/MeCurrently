@@ -1,0 +1,83 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {Duplex, PassThrough, Readable} = require('node:stream');
+const {once} = require('node:events');
+const {createServer} = require('node:net');
+const {activity, encode, frames, run} = require('./host.cjs');
+
+test('formats listening and progress, and filters unsupported asset and track URLs', () => {
+  assert.deepEqual(activity({
+    title: ' Track ', artist: 'Artist', position: 10, duration: 60, rate: 2,
+    art: 'https://evil.example/image', url: 'https://music.youtube.com.evil.example/watch'
+  }, 20000), {type: 2, details: 'Track', state: 'Artist', timestamps: {start: 15, end: 45}});
+  assert.equal(activity(null), null);
+});
+
+test('decodes fragmented and joined native messages', async () => {
+  const binary = Buffer.concat([encode({track: null}), encode({track: {title: '夜'}})]);
+  const items = [];
+  for await (const item of frames(Readable.from([binary.subarray(0, 3), binary.subarray(3)]))) {
+    items.push(item.value);
+  }
+  assert.deepEqual(items, [{track: null}, {track: {title: '夜'}}]);
+});
+
+test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000}, async () => {
+  const windows = process.platform === 'win32';
+  const endpoint = '\\\\.\\pipe\\mecurrently-test-' + process.pid;
+  const inbound = new PassThrough();
+  const outbound = new PassThrough();
+  const messages = frames(outbound);
+  let connections = 0;
+  let peer;
+  const received = [];
+  function accept(socket) {
+    peer = socket;
+    connections++;
+    void (async () => {
+      for await (const {opcode, value} of frames(socket, true)) {
+        if (opcode === 0) {
+          assert.deepEqual(value, {v: 1, client_id: '123456789012345678'});
+          socket.write(encode({evt: 'READY'}, 1));
+        } else {
+          received.push(value.args.activity);
+          socket.write(encode({cmd: value.cmd, nonce: value.nonce}, 1));
+        }
+      }
+    })().catch(() => {});
+  }
+  const server = windows ? createServer(accept) : null;
+  if (server) {
+    server.listen(endpoint);
+    await once(server, 'listening');
+  }
+  function inMemoryDial() {
+    const clientToServer = new PassThrough();
+    const serverToClient = new PassThrough();
+    accept(Duplex.from({readable: clientToServer, writable: serverToClient}));
+    return Duplex.from({readable: serverToClient, writable: clientToServer});
+  }
+  try {
+    const host = run(inbound, outbound, '123456789012345678', [endpoint], windows ? undefined : inMemoryDial);
+    async function send(track) {
+      inbound.write(encode({track}));
+      assert.deepEqual((await messages.next()).value.value, {ok: true});
+    }
+    await send({title: 'Test Song', url: 'https://music.youtube.com/watch?v=example'});
+    assert.equal(received[0].details, 'Test Song');
+    assert.equal(received[0].buttons[0].url, 'https://music.youtube.com/watch?v=example');
+    await send(null);
+    assert.equal(received[1], null);
+    peer.destroy();
+    // Let EOF reach the host before sending the next event.
+    await new Promise(resolve => setTimeout(resolve, 50));
+    await send({title: 'After restart'});
+    assert.equal(connections, 2);
+    inbound.end();
+    await host;
+    assert.equal(received.at(-1), null);
+  } finally {
+    peer?.destroy();
+    server?.close();
+  }
+});

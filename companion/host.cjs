@@ -1,0 +1,183 @@
+'use strict';
+const net = require('node:net');
+const fs = require('node:fs');
+const path = require('node:path');
+const {randomUUID} = require('node:crypto');
+
+function encode(payload, opcode) {
+  const data = Buffer.from(JSON.stringify(payload));
+  const header = Buffer.alloc(opcode === undefined ? 4 : 8);
+  if (opcode !== undefined) header.writeUInt32LE(opcode);
+  header.writeUInt32LE(data.length, header.length - 4);
+  return Buffer.concat([header, data]);
+}
+
+const MAX_FRAME = 1024 * 1024;
+async function* frames(stream, discord = false) {
+  let buffer = Buffer.alloc(0);
+  const header = discord ? 8 : 4;
+  for await (const chunk of stream) {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.length >= header) {
+      const size = buffer.readUInt32LE(header - 4);
+      if (size > MAX_FRAME) throw new Error('Message exceeds the size limit');
+      if (buffer.length < header + size) break;
+      yield {
+        opcode: discord ? buffer.readUInt32LE() : undefined,
+        value: JSON.parse(buffer.subarray(header, header + size))
+      };
+      buffer = buffer.subarray(header + size);
+    }
+  }
+  if (buffer.length) throw new Error('Incomplete message');
+}
+
+function urlFor(value, allowed) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && allowed(url) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function label(value) {
+  return typeof value === 'string' ? value.trim().slice(0, 120) : '';
+}
+
+function activity(track, now = Date.now()) {
+  const title = label(track?.title);
+  if (!title) return null;
+  const artist = label(track.artist);
+  const result = {type: 2, details: title, state: artist || 'YouTube Music'};
+  const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
+  if (art) result.assets = {large_image: art, large_text: label(track.album) || title};
+  const link = urlFor(track.url, url => url.hostname === 'music.youtube.com' && url.pathname === '/watch');
+  if (link) result.buttons = [{label: 'Open in YouTube Music', url: link}];
+  const {position, duration, rate} = track;
+  if (Number.isFinite(position) && Number.isFinite(duration) && position >= 0 && position < duration && rate > 0 && rate <= 4) {
+    const start = now - position / rate * 1000;
+    result.timestamps = {start: Math.floor(start / 1000), end: Math.ceil((start + duration / rate * 1000) / 1000)};
+  }
+  return result;
+}
+
+function connectDiscord(endpoint, appId, dial) {
+  const socket = dial(endpoint);
+  let pending;
+  let closed = false;
+
+  function finish(error, value) {
+    if (!pending) return;
+    const {resolve, reject, timer} = pending;
+    pending = undefined;
+    clearTimeout(timer);
+    if (error) reject(error);
+    else resolve(value);
+  }
+
+  function call(opcode, body, matches) {
+    if (closed) return Promise.reject(new Error('Discord disconnected'));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        finish(new Error('Discord did not respond'));
+        socket.destroy();
+      }, 2000);
+      pending = {resolve, reject, timer, matches};
+      socket.write(encode(body, opcode));
+    });
+  }
+
+  void (async () => {
+    try {
+      for await (const {opcode, value} of frames(socket, true)) {
+        if (opcode === 3) socket.write(encode(value, 4));
+        if (opcode === 2) throw new Error(value.message || 'Discord closed the connection');
+        if (opcode === 1 && pending?.matches(value)) {
+          finish(value.evt === 'ERROR' ? new Error(value.data?.message || 'Discord rejected the activity') : null, value);
+        }
+      }
+    } catch (error) {
+      finish(error);
+    } finally {
+      closed = true;
+      finish(new Error('Discord disconnected'));
+      socket.destroy();
+    }
+  })();
+
+  return {
+    ready: call(0, {v: 1, client_id: appId}, value => value.evt === 'READY' || value.evt === 'ERROR'),
+    set(track) {
+      const nonce = randomUUID();
+      return call(1, {cmd: 'SET_ACTIVITY', nonce, args: {pid: process.pid, activity: track}}, value => value.nonce === nonce);
+    },
+    get closed() { return closed; },
+    close() { socket.destroy(); }
+  };
+}
+
+function endpoints() {
+  if (process.platform === 'win32') {
+    return Array.from({length: 10}, (_, i) => '\\\\.\\pipe\\discord-ipc-' + i);
+  }
+  const root = process.env.XDG_RUNTIME_DIR || process.env.TMPDIR || '/tmp';
+  return Array.from({length: 10}, (_, i) => path.join(root, 'discord-ipc-' + i));
+}
+
+async function run(input, output, appId, candidates = endpoints(), dial = net.createConnection) {
+  let discord;
+  try {
+    for await (const {value} of frames(input)) {
+      try {
+        if (!/^\d{17,22}$/.test(appId)) throw new Error('Run Install.ps1 with your Discord Application ID.');
+        if (!discord || discord.closed) {
+          discord = undefined;
+          let lastError;
+          for (const endpoint of candidates) {
+            const candidate = connectDiscord(endpoint, appId, dial);
+            try {
+              await candidate.ready;
+              discord = candidate;
+              break;
+            } catch (error) {
+              lastError = error;
+              candidate.close();
+            }
+          }
+          if (!discord) {
+            const unavailable = ['ENOENT', 'ECONNREFUSED'].includes(lastError?.code);
+            throw new Error(unavailable ? 'Open Discord Desktop, then retry.' : (lastError?.message || 'Could not connect to Discord Desktop.'));
+          }
+        }
+        await discord.set(activity(value?.track));
+        output.write(encode({ok: true}));
+      } catch (error) {
+        discord?.close();
+        discord = undefined;
+        output.write(encode({error: error.message}));
+      }
+    }
+  } finally {
+    if (discord && !discord.closed) {
+      try { await discord.set(null); } catch {}
+    }
+    discord?.close();
+  }
+}
+
+if (require.main === module || require('node:sea').isSea()) {
+  const root = process.env.LOCALAPPDATA;
+  let appId = '';
+  if (root) {
+    try {
+      appId = JSON.parse(fs.readFileSync(path.join(root, 'MeCurrently', 'config.json'), 'utf8')).applicationId;
+    } catch {}
+  }
+  run(process.stdin, process.stdout, appId).catch(error => {
+    process.stderr.write(error.message + '\n');
+    process.exitCode = 1;
+  });
+} else {
+  module.exports = {activity, encode, frames, run};
+}
