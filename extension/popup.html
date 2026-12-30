@@ -4,26 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MeCurrently</title>
 <link rel="stylesheet" href="popup.css">
-<header>
-  <span class="mark" aria-hidden="true">♫</span>
-  <div><h1>MeCurrently</h1><p>Discord activity</p></div>
-</header>
+<header><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h1>MeCurrently<span>.</span></h1><div id="connection-dot" class="dot" title="Connection status"></div></header>
 <main>
-  <section class="track" aria-labelledby="track-label">
-    <h2 id="track-label">Now playing</h2>
-    <div class="track-row">
-      <img alt="" id="art" hidden>
-      <div class="track-copy"><strong id="title">Waiting for music</strong><p id="artist">Play a song on YouTube Music.</p></div>
-    </div>
+  <section class="presence">
+    <div class="presence-heading"><span id="source">NOW PLAYING</span><span id="type">●</span></div>
+    <div class="media"><div class="art-frame"><img alt="" id="art" hidden><span id="art-placeholder" aria-hidden="true">♪</span></div><div class="copy"><strong id="title">Waiting for activity</strong><p id="artist">Play something on YouTube.</p></div></div>
+    <div class="timeline" id="timeline" hidden><div class="progress"><div id="progress"></div></div><div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div></div>
   </section>
-  <section class="controls">
-    <label class="sharing"><span>Share on Discord</span><input type="checkbox" role="switch" id="sharing" disabled></label>
-    <div class="connection">
-      <p id="status" role="status">Connecting to Windows companion</p>
-      <button type="button" id="reconnect">Retry</button>
-    </div>
+  <section class="control">
+    <label class="sharing"><div><strong>Share on Discord</strong><p>Show your current activity</p></div><input type="checkbox" role="switch" id="sharing" disabled></label>
+    <div class="line"></div>
+    <label class="fallback" for="fallback"><strong>When nothing is playing</strong><p>Choose what to show instead.</p></label>
+    <select id="fallback" aria-label="Idle activity"><option value="off">Nothing — clear activity</option><option value="random">Random custom activity</option><option>Building something</option><option>Deep in thought</option><option>Exploring ideas</option><option>In focus mode</option></select>
   </section>
+  <footer><div><span class="status-dot"></span><span id="status" role="status">Connecting to companion</span></div><button type="button" id="reconnect">Retry</button></footer>
 </main>
-<footer><a href="https://music.youtube.com/" target="_blank" rel="noopener">Open YouTube Music ↗</a></footer>
 <script src="popup.js" type="module"></script>
 </html>
