@@ -1,8 +1,8 @@
 # MeCurrently
 
-A Windows companion and Chromium extension that show your current YouTube Music track in Discord. MeCurrently shares the song and artist, adds artwork and progress when available, and clears the activity when you pause, close the tab, or turn off sharing.
+A Windows companion and Chromium extension that show your current YouTube Music track or regular YouTube video in Discord. MeCurrently shares media details, artwork and progress when available. When no supported media is playing, it clears your activity by default. You can optionally choose a custom idle activity or a random preset in the popup. Turning sharing off always clears activity.
 
-The extension reads playback on `music.youtube.com` and sends it through Native Messaging to the companion. The companion talks to Discord Desktop over a local Windows named pipe. There’s no hosted relay or Discord user token. The public Application ID identifies your app to Discord.
+The extension reads playback on `music.youtube.com` and `www.youtube.com/watch` and sends it through Native Messaging to the companion. The companion talks to Discord Desktop over a local Windows named pipe. There’s no hosted relay or Discord user token. The public Application ID identifies your app to Discord.
 
 ## Windows setup
 
@@ -20,6 +20,14 @@ The extension reads playback on `music.youtube.com` and sends it through Native 
 5. Reload MeCurrently from the browser’s Extensions page. Open Discord Desktop and enable activity sharing in Discord’s Activity Privacy settings. Then play a track at [YouTube Music](https://music.youtube.com) and check the MeCurrently popup and your Discord profile.
 
 If the companion is missing in the popup, check that the installer received the ID from the same browser you’re using. Close the browser before reinstalling an already-running companion. To remove it, close the browser, run `.\windows\Uninstall.ps1` and remove the extension.
+
+## Supported activity
+
+- YouTube Music: listening
+- Regular YouTube watch pages: watching
+- Idle fallback: off (default), a selected preset, or a randomly chosen custom preset until media plays again. These are manual status labels, not detected desktop apps.
+
+Other websites and native desktop apps are not monitored. Live testing on Discord Desktop and both YouTube sites is still required.
 
 ## Development
 
