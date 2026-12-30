@@ -48,12 +48,14 @@ function label(value) {
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
+  if (track.source === 'custom') return {type: 0, details: title, state: 'Custom activity'};
+  const video = track.source === 'video';
   const artist = label(track.artist);
-  const result = {type: 2, details: title, state: artist || 'YouTube Music'};
+  const result = {type: video ? 3 : 2, details: title, state: artist || (video ? 'YouTube' : 'YouTube Music')};
   const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
   if (art) result.assets = {large_image: art, large_text: label(track.album) || title};
-  const link = urlFor(track.url, url => url.hostname === 'music.youtube.com' && url.pathname === '/watch');
-  if (link) result.buttons = [{label: 'Open in YouTube Music', url: link}];
+  const link = urlFor(track.url, url => url.hostname === (video ? 'www.youtube.com' : 'music.youtube.com') && url.pathname === '/watch');
+  if (link) result.buttons = [{label: video ? 'Watch on YouTube' : 'Open in YouTube Music', url: link}];
   const {position, duration, rate} = track;
   if (Number.isFinite(position) && Number.isFinite(duration) && position >= 0 && position < duration && rate > 0 && rate <= 4) {
     const start = now - position / rate * 1000;
