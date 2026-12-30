@@ -81,3 +81,9 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
     server?.close();
   }
 });
+
+test('formats regular YouTube and custom idle activity', () => {
+  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:3,details:'A video',state:'Creator',buttons:[{label:'Watch on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
+  assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity'});
+  assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
+});
