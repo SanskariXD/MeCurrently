@@ -1,7 +1,7 @@
 name: Windows package
 on:
   push:
-    branches: [main, 'preview/activity-fallback']
+    branches: [main, 'preview/activity-fallback', 'preview/rpc-name']
   workflow_dispatch:
 
 permissions:
@@ -98,7 +98,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: MeCurrently-Windows
+          name: MeCurrently-Windows-RPC-Name-Test
           path: |
             extension/
             windows/

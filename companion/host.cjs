@@ -89,6 +89,11 @@ const appLinks = new Map([
   ['meet',['Google Meet','meet.google.com']], ['docs',['Google Docs','docs.google.com']],
   ['luma',['Luma','luma.com']]
 ]);
+// Only detected IDs choose an app name. A preset with the same icon keeps its title.
+const displayNames = new Map([
+  ['code','Visual Studio Code'], ['photoshop','Adobe Photoshop'],
+  ['iitm','IIT Madras'], ['amity','Amity LMS']
+]);
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
@@ -96,6 +101,7 @@ function activity(track, now = Date.now()) {
     const result = {type:0,details:title,state:label(track.artist) || 'Custom activity'};
     const icon = iconUrl(track.app || track.icon);
     const link = appLinks.get(track.app);
+    result.name = displayNames.get(track.app) || link?.[0] || title;
     const url = link ? 'https://' + link[1] + '/' : 'https://github.com/SanskariXD/MeCurrently';
     result.buttons = [{label:link ? 'Open ' + link[0] : 'About MeCurrently', url}];
     result.details_url = url;
@@ -104,7 +110,7 @@ function activity(track, now = Date.now()) {
   }
   const video = track.source === 'video';
   const artist = label(track.artist);
-  const result = {type: 2, details: title, state: artist || 'YouTube Music'};
+  const result = {name:'YouTube Music', type: 2, details: title, state: artist || 'YouTube Music'};
   const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
   const badge = iconUrl('music');
   result.assets = art
