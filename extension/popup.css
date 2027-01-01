@@ -60,3 +60,22 @@ dialog input{margin-top:6px;border-radius:10px;padding:12px;background:#0d0e11;c
 dialog p{font-size:12px;color:var(--sub);margin:12px 0}
 #notice{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 18px;border-radius:20px;background:#e2eff9;color:#111;font-size:12px;z-index:10}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+header .tools,.check,#actual,#rules{display:flex;align-items:center;gap:12px}
+#rules{width:26px;height:32px;justify-content:center;color:#d5d7dd}
+#rules svg{width:19px}
+#actual{min-height:47px;gap:10px;margin-top:8px}
+#badge{width:36px;height:36px;flex:none;border-radius:10px;background-image:url(apps.webp);background-size:403% 403%}
+#actual div{min-width:0;flex:1}
+#actual strong,#actual p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#actual strong{font-weight:570;font-size:13px}#actual p{font-size:12px;color:var(--sub);margin-top:2px}
+#autoLink{font-size:12px;color:var(--sky);padding:6px 0}
+#settings{max-height:90vh;width:365px;scrollbar-width:thin;padding:19px}
+#settings .check{justify-content:space-between;margin:10px 0}
+#settings input[type=checkbox]{appearance:auto;cursor:pointer;width:17px;height:17px;margin:0;padding:0;accent-color:var(--sky)}
+#settings h3{font-size:15px}
+#settings select{background:#2a2c31;padding:6px 8px;border-radius:8px}
+#apps input[type=text]{margin:4px 0 14px;font-size:12px;padding:9px}
+#settings .actions{position:sticky;bottom:-19px;background:#191a1e;padding:12px 0 16px}
+#savePrefs{background:#f4f4f6;flex:1;color:#101114}
+.row{height:42px}.deck{height:126px}footer{height:36px}.actions{margin-top:9px}
+header{height:49px}.player{height:180px}

@@ -1,4 +1,4 @@
-importScripts('modes.js');
+importScripts('modes.js', 'auto.js');
 const HOST = 'io.github.sanskarixd.mecurrently';
 const SOURCES = {'https://music.youtube.com': 'music', 'https://www.youtube.com': 'video'};
 const PRESETS = ['Building something', 'Deep in thought', 'Exploring ideas', 'In focus mode'];
@@ -7,8 +7,13 @@ let idleTitle = '';
 const modeNames = MODES.map(mode => mode[0]);
 async function settings() {
   const {config = {}} = await chrome.storage.local.get('config');
-  const {fallback = 'off'} = await chrome.storage.local.get('fallback');
-  return {value: fallback, priority: 'idle', ...config};
+  const {fallback = 'random'} = await chrome.storage.local.get('fallback');
+  const options = {value:fallback, priority:'idle', auto:true, desktop:true, workFirst:false, disabled:[], lines:{}, ...config};
+  if (!['mine','random','off',...modeNames,...PRESETS].includes(options.value)) {
+    options.priority = 'idle';
+    options.value = 'off';
+  }
+  return options;
 }
 async function current() {
   const {tracks = {}} = await chrome.storage.session.get('tracks');
@@ -26,6 +31,35 @@ let port;
 let publishedKey;
 let status = 'Connecting to Windows companion';
 let sequence = Promise.resolve();
+let foreground = '', desktopError = '', pendingTimer, away = false, work = null;
+const stable = workState();
+
+async function detect(config, enabled) {
+  clearTimeout(pendingTimer);
+  away = true;
+  try { away = (await chrome.idle.queryState(300)) !== 'active'; } catch {}
+  if (!enabled || away || !config.auto) {
+    stable.reset();
+    work = null;
+    return;
+  }
+  let id = '';
+  try {
+    const win = await chrome.windows.getLastFocused();
+    if (win.focused) {
+      const [tab] = await chrome.tabs.query({active:true, windowId:win.id});
+      if (tab && !tab.incognito) id = website(tab.url);
+    } else if (config.desktop) id = foreground;
+  } catch { id = ''; }
+  const sample = stable.sample(id, Date.now(), config);
+  work = sample.activity;
+  if (sample.pending) pendingTimer = setTimeout(() => enqueue(() => reconcile()), sample.pending);
+}
+function rescan() { enqueue(() => reconcile()); }
+chrome.tabs.onActivated.addListener(rescan);
+chrome.windows.onFocusChanged.addListener(rescan);
+chrome.idle.setDetectionInterval(300);
+chrome.idle.onStateChanged.addListener(rescan);
 
 function enqueue(action) {
   sequence = sequence.then(action).catch(error => console.error(error));
@@ -37,12 +71,21 @@ function connect() {
   port = connection;
   connection.onMessage.addListener(response => {
     if (port !== connection) return;
+    if (response.event === 'focus') {
+      foreground = desktopIds.includes(response.app) ? response.app : '';
+      desktopError = response.unavailable ? 'Desktop detection unavailable' : '';
+      rescan();
+      return;
+    }
     status = response.error || 'Discord connected';
     if (response.error) publishedKey = undefined;
   });
   connection.onDisconnect.addListener(() => {
     if (port !== connection) return;
     status = chrome.runtime.lastError?.message || 'Windows companion disconnected';
+    foreground = '';
+    stable.reset();
+    work = null;
     port = undefined;
     publishedKey = undefined;
   });
@@ -58,31 +101,34 @@ async function reconcile(probe = false) {
   }
   await chrome.storage.session.set({tracks});
   const player = await current();
-  const {value, priority, custom} = await settings();
-  const active = enabled && player && !player.track.paused && priority !== 'pin' ? player : null;
-  if (active || value !== 'random' || !enabled) idleTitle = '';
-  if (enabled && !active && value === 'random' && !idleTitle) {
-    idleTitle = modeNames[Math.floor(Math.random() * modeNames.length)];
-  }
+  const config = await settings();
+  await detect(config,enabled);
+  const {value, priority, custom, workFirst} = config;
+  const monitor = enabled && !away && config.auto && config.desktop && desktopIds.some(id=>!config.disabled.includes(id));
+  if (!monitor) { foreground = ''; desktopError = ''; }
+  const music = player && !player.track.paused ? player.track : null;
+  if (music || work || value !== 'random' || !enabled || away) idleTitle = '';
+  else if (!idleTitle) idleTitle = modeNames[Math.floor(Math.random() * modeNames.length)];
   const name = value === 'random' ? idleTitle : value;
   const mode = name === 'mine' ? custom : MODES.find(m => m[0] === name);
   const title = mode?.[0] || (PRESETS.includes(name) ? name : '');
-  const track = active?.track ?? (enabled && title ? {source:'custom', title, artist:mode?.[1] || 'Custom activity'} : null);
+  const fallback = title ? {source:'custom', title, artist:mode?.[1] || 'Custom activity'} : null;
+  const track = decide({enabled,away,pin:priority === 'pin' ? fallback : null,workFirst,work,music,fallback});
   await chrome.storage.session.set({preview: track});
   let adjusted = track;
-  if (track && active) {
-    const position = track.position + (now - active.received) / 1000 * track.rate;
+  if (track && track === music) {
+    const position = track.position + (now - player.received) / 1000 * track.rate;
     adjusted = {...track, position};
   }
-  const key = JSON.stringify(track);
+  const key = JSON.stringify([track,monitor]);
   if (key !== publishedKey || probe) {
-    connect().postMessage({track: adjusted});
+    connect().postMessage({track: adjusted,monitor});
     publishedKey = key;
   }
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message.type === 'playback' && sender.tab?.id != null && Object.hasOwn(SOURCES, sender.origin) && sender.frameId === 0) {
+  if (message.type === 'playback' && sender.tab?.id != null && !sender.tab.incognito && Object.hasOwn(SOURCES, sender.origin) && sender.frameId === 0) {
     enqueue(async () => {
       const {tracks = {}} = await chrome.storage.session.get('tracks');
       const previous = tracks[sender.tab.id];
@@ -103,7 +149,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       const {preview = null} = await chrome.storage.session.get('preview');
       const player = await current();
       const config = await settings();
-      reply({enabled, preview, status, config, player});
+      reply({enabled, preview, status, config, player, work, away, desktopError});
     });
     return true;
   } else if (!sender.tab && message.type === 'control') {
@@ -122,6 +168,15 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   } else if (!sender.tab && message.type === 'configure') {
     enqueue(async () => {
       const config = await settings();
+      if (message.preferences) {
+        const prefs = message.preferences;
+        for (const key of ['auto','desktop','workFirst']) {
+          if (typeof prefs[key] === 'boolean') config[key] = prefs[key];
+        }
+        if (Array.isArray(prefs.disabled)) config.disabled = APPS.filter(a=>prefs.disabled.includes(a.id)).map(a=>a.id);
+        if (prefs.lines) config.lines = Object.fromEntries(APPS.map(a=>[a.id,label(prefs.lines[a.id]).slice(0,60)]).filter(([,v])=>v));
+        if (!config.desktop && desktopIds.includes(work?.app)) stable.reset();
+      }
       if (message.custom) {
         const [name, line, art] = Array.isArray(message.custom) ? message.custom : [];
         if (!label(name) || !Number.isInteger(art) || art < 0 || art > 8) return reply({ok:false});
@@ -172,6 +227,7 @@ function removeTab(id) {
 chrome.tabs.onRemoved.addListener(removeTab);
 chrome.tabs.onUpdated.addListener((id, change) => {
   if (change.status === 'loading') removeTab(id);
+  if (change.url || change.status) rescan();
 });
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === 'presence') enqueue(() => reconcile(true));

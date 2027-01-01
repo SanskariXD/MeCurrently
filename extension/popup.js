@@ -87,7 +87,7 @@ function media() {
   const t = player?.track;
   $('title').textContent = $('title').title = t?.title || 'Nothing playing';
   $('artist').textContent = t?.artist || (t ? '' : 'Start a song or video');
-  $('service').textContent = !t ? 'Now playing' : t.source === 'music' ? 'YouTube Music' : 'YouTube';
+  $('service').textContent = !t ? 'Now playing' : 'YouTube Music';
   $('toggle').hidden = !t;
   $('toggle').setAttribute('aria-label', t?.paused ? 'Play' : 'Pause');
   $('glyph').setAttribute('d',t?.paused ? 'M6 3L21 12L6 21Z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
@@ -114,6 +114,7 @@ async function refresh() {
   const first = !config;
   const changed = JSON.stringify(config?.custom) !== JSON.stringify(s.config.custom);
   config = s.config;
+  now(s);
   if (first) {
     $('priority').value = config.priority;
     index = config.value === 'mine' && config.custom ? MODES.length : Math.max(0, MODES.findIndex(m => m[0] === config.value));
@@ -124,9 +125,8 @@ async function refresh() {
   $('share').disabled = false;
   const connected = s.status === 'Discord connected';
   const summary = config.value === 'mine' ? config.custom?.[0] : config.value === 'random' ? 'Shuffle' : config.value;
-  const active = s.preview?.source === 'custom' ? s.preview.title : s.preview ? 'Now playing' : 'Idle';
   $('connection').textContent = !s.enabled ? 'Sharing off' : !connected ? 'Retry · ' + s.status :
-    'Discord · ' + active + (config.value !== 'off' && s.preview?.source !== 'custom' ? '  /  Idle · ' + summary : '');
+    s.desktopError || 'Discord connected' + (config.value !== 'off' && config.priority !== 'pin' ? '  /  Idle · ' + summary : '');
   $('connection').title = s.status + ' — Click to retry';
   updateActions();
 }
@@ -179,6 +179,67 @@ $('form').onsubmit = async e => {
     $('edit').textContent = 'Edit mine';
   }
 };
+function showSettings() {
+  if (!config) return;
+  $('auto').checked = config.auto;
+  $('desktop').checked = config.desktop;
+  $('order').value = config.workFirst ? 'work' : 'music';
+  $('apps').replaceChildren();
+  for (const app of APPS) {
+    const row = document.createElement('label');
+    row.className = 'check';
+    row.append(app.name);
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.id = 'allow-' + app.id;
+    box.checked = !config.disabled.includes(app.id);
+    row.append(box);
+    const line = document.createElement('input');
+    line.type = 'text';
+    line.maxLength = 60;
+    line.id = 'line-' + app.id;
+    line.setAttribute('aria-label',app.name + ' second line');
+    line.placeholder = app.lines[0];
+    line.value = config.lines[app.id] || '';
+    $('apps').append(row,line);
+  }
+  $('settings').showModal();
+  $('settings').scrollTop = 0;
+}
+$('rules').onclick = showSettings;
+$('autoLink').onclick = () => {
+  if (config?.priority === 'pin') act({type:'configure',value:'off',preferences:{auto:true}},'Automatic activity restored');
+  else showSettings();
+};
+$('dismiss').onclick = () => $('settings').close();
+$('options').onsubmit = async event => {
+  event.preventDefault();
+  const preferences = {
+    auto:$('auto').checked, desktop:$('desktop').checked, workFirst:$('order').value === 'work',
+    disabled:APPS.filter(a => !$('allow-'+a.id).checked).map(a => a.id),
+    lines:Object.fromEntries(APPS.map(a => [a.id,$('line-'+a.id).value.trim()]))
+  };
+  $('settings').close();
+  await act({type:'configure',preferences},'Settings saved');
+};
+function now(s) {
+  const a = s.preview;
+  const app = APPS.find(x => x.id === a?.app);
+  const text = !s.enabled ? 'Sharing off' : s.away ? 'Away · Activity cleared' :
+    a?.source === 'custom' ? a.title : a ? 'Listening to YouTube Music' : 'No activity';
+  $('nowTitle').textContent = text;
+  const info = !s.enabled ? 'Playback controls still work' : s.away ? 'Resumes when you return' :
+    !a ? 'Play music or focus a supported app' : a.source === 'custom' ? a.artist : [a.title,a.artist].filter(Boolean).join(' · ');
+  $('nowLine').textContent = $('nowLine').title = info;
+  $('autoLink').textContent = s.config.priority === 'pin' ? 'Unpin' : s.config.auto ? 'Auto' : 'Manual';
+  const badge = $('badge');
+  badge.hidden = !app;
+  if (app) {
+    badge.style.backgroundPosition = (app.art%4)*100/3+'% '+Math.floor(app.art/4)*100/3+'%';
+    badge.title = app.name;
+  }
+}
+
 async function poll() {
   if (!loading) {
     try {await refresh();$('edit').textContent = config.custom ? 'Edit mine' : '＋ Create';}

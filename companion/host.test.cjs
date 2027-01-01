@@ -83,7 +83,7 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
 });
 
 test('formats regular YouTube and custom idle activity', () => {
-  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:3,details:'A video',state:'Creator',buttons:[{label:'Watch on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
+  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:2,details:'A video',state:'Creator',buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
   assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity'});
   assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
 });
@@ -91,4 +91,21 @@ test('formats regular YouTube and custom idle activity', () => {
 test('sends both lines of a mode without playback details', () => {
   const payload = activity({source:'custom',title:'One last commit',artist:'Deployed a fix for the fix.',duration:80,position:3,rate:1});
   assert.deepEqual(payload,{type:0,details:'One last commit',state:'Deployed a fix for the fix.'});
+});
+
+test('desktop observer emits only allowlisted identifiers and stops with the host',async()=>{
+  const {EventEmitter}=require('node:events');
+  const child=new EventEmitter();
+  child.stdout=new PassThrough();
+  let killed=false;
+  child.kill=()=>{killed=true;};
+  const out=new PassThrough();
+  const events=frames(out);
+  const stop=require('./host.cjs').observe(out,()=>child);
+  child.stdout.write('figma\r\nPrivate window title\r\n');
+  assert.deepEqual((await events.next()).value.value,{event:'focus',app:'figma'});
+  assert.deepEqual((await events.next()).value.value,{event:'focus',app:''});
+  stop();
+  assert.equal(killed,true);
+  out.end();
 });

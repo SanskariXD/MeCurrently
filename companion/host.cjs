@@ -51,11 +51,11 @@ function activity(track, now = Date.now()) {
   if (track.source === 'custom') return {type: 0, details: title, state: label(track.artist) || 'Custom activity'};
   const video = track.source === 'video';
   const artist = label(track.artist);
-  const result = {type: video ? 3 : 2, details: title, state: artist || (video ? 'YouTube' : 'YouTube Music')};
+  const result = {type: 2, details: title, state: artist || 'YouTube Music'};
   const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
   if (art) result.assets = {large_image: art, large_text: label(track.album) || title};
   const link = urlFor(track.url, url => url.hostname === (video ? 'www.youtube.com' : 'music.youtube.com') && url.pathname === '/watch');
-  if (link) result.buttons = [{label: video ? 'Watch on YouTube' : 'Open in YouTube Music', url: link}];
+  if (link) result.buttons = [{label: video ? 'Open on YouTube' : 'Open in YouTube Music', url: link}];
   const {position, duration, rate} = track;
   if (Number.isFinite(position) && Number.isFinite(duration) && position >= 0 && position < duration && rate > 0 && rate <= 4) {
     const start = now - position / rate * 1000;
@@ -127,12 +127,69 @@ function endpoints() {
   return Array.from({length: 10}, (_, i) => path.join(root, 'discord-ipc-' + i));
 }
 
+// A single local observer while desktop detection is enabled. Its stdout is a
+// small allowlist of IDs, never window titles, document paths or raw names.
+const focusScript = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ActiveWindow {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint owner);
+}
+'@
+$apps = @{Figma='figma'; Code='code'; 'Code - Insiders'='code'; Cursor='cursor'; Slack='slack'; Canva='canva'; ChatGPT='gpt'}
+$previous = 'init'
+$parent = [System.Diagnostics.Process]::GetProcessById(PARENT_PID)
+while (-not $parent.HasExited) {
+  $value = 'none'
+  try {
+    [uint32]$owner = 0
+    [void][ActiveWindow]::GetWindowThreadProcessId([ActiveWindow]::GetForegroundWindow(), [ref]$owner)
+    $proc = [System.Diagnostics.Process]::GetProcessById($owner)
+    try { $name = $proc.ProcessName } finally { $proc.Dispose() }
+    if ($apps.ContainsKey($name)) { $value = $apps[$name] }
+  } catch {}
+  if ($value -ne $previous) {
+    [Console]::WriteLine($value)
+    $previous = $value
+  }
+  Start-Sleep -Milliseconds 1000
+}
+`;
+
+function observe(output, spawn = require('node:child_process').spawn) {
+  const shell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+  const child = spawn(shell,['-NoProfile','-NonInteractive','-Command',focusScript.replace('PARENT_PID',String(process.pid))],
+    {windowsHide:true,stdio:['ignore','pipe','ignore']});
+  let stopped = false;
+  function unavailable() {
+    if (stopped) return;
+    stopped = true;
+    output.write(encode({event:'focus',app:'',unavailable:true}));
+  }
+  child.once('error',unavailable);
+  child.once('exit',unavailable);
+  const lines = require('node:readline').createInterface({input:child.stdout});
+  lines.on('line',id=>{
+    if (!stopped) output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt'].includes(id) ? id : ''}));
+  });
+  return () => { stopped = true; lines.close(); child.kill(); };
+}
+
 async function run(input, output, appId, candidates = endpoints(), dial = net.createConnection) {
-  let discord;
+  let discord, stop;
   try {
     for await (const {value} of frames(input)) {
       try {
         if (!/^\d{17,22}$/.test(appId)) throw new Error('Run Install.ps1 with your Discord Application ID.');
+        if (process.platform === 'win32' && value?.monitor === true) {
+          if (!stop) stop = observe(output);
+        } else if (stop) {
+          stop();
+          stop = undefined;
+        }
         if (!discord || discord.closed) {
           discord = undefined;
           let lastError;
@@ -161,6 +218,7 @@ async function run(input, output, appId, candidates = endpoints(), dial = net.cr
       }
     }
   } finally {
+    stop?.();
     if (discord && !discord.closed) {
       try { await discord.set(null); } catch {}
     }
@@ -181,5 +239,5 @@ if (require.main === module || require('node:sea').isSea()) {
     process.exitCode = 1;
   });
 } else {
-  module.exports = {activity, encode, frames, run};
+  module.exports = {activity, encode, frames, run, observe};
 }

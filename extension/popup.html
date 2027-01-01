@@ -8,7 +8,7 @@
 </head>
 <body>
 <header><h1><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>MeCurrently</h1>
-<label>Discord<input id="share" type="checkbox" role="switch" aria-label="Share on Discord" disabled></label></header>
+<div class="tools"><label>Discord<input id="share" type="checkbox" role="switch" aria-label="Share on Discord" disabled></label><button id="rules" aria-label="Activity settings" title="Activity settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button></div></header>
 <main>
 <section class="player" aria-label="Currently playing">
 <div class="cover"></div><img hidden id="art" alt="" referrerpolicy="no-referrer">
@@ -21,6 +21,7 @@
 </div>
 <div id="launch"><a target="_blank" rel="noopener" href="https://music.youtube.com/">YouTube Music ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/">YouTube ↗</a></div>
 </section>
+<section id="actual" aria-label="Current Discord activity"><span id="badge" hidden></span><div><strong id="nowTitle"></strong><p id="nowLine"></p></div><button id="autoLink">Auto</button></section>
 <section class="modes" aria-label="Activity modes">
 <div class="row"><h2>Activity modes</h2><button id="edit">＋ Create</button></div>
 <div class="deck" tabindex="0" role="group" aria-label="Choose a mode using arrow keys or swipe"></div>
@@ -30,6 +31,17 @@
 </main>
 <footer><button id="connection" title="Retry Discord connection"></button><button id="clear" hidden>Clear mode</button></footer>
 <dialog id="editor"><form id="form"><h2>My mode</h2><label>Activity<input id="customTitle" maxlength="32" required placeholder="Portfolio redesign"></label><label>Second line<input id="customLine" maxlength="60" placeholder="Final_final_v17.fig"></label><p>Uses the selected cover. Saving replaces your personal slot.</p><div class="actions"><button type="button" id="cancel">Cancel</button><button id="save">Save mode</button></div></form></dialog>
+<dialog id="settings"><form id="options">
+<h2>Activity settings</h2>
+<label class="check">Detect work apps<input type="checkbox" id="auto"></label>
+<label class="check">Include Windows apps<input type="checkbox" id="desktop"></label>
+<label class="check">Priority<select id="order"><option value="music">Music first</option><option value="work">Work first</option></select></label>
+<p>Changes settle after 15 seconds. Locking your screen or 5 minutes away clears activity.</p>
+<h3>App visibility</h3>
+<p>Choose apps and edit their second line. Leave it blank to rotate the built-in jokes.</p>
+<div id="apps"></div>
+<div class="actions"><button type="button" id="dismiss">Cancel</button><button id="savePrefs">Save settings</button></div>
+</form></dialog>
 <div id="notice" role="status" hidden></div>
 <script src="modes.js"></script><script src="popup.js"></script>
 </body></html>

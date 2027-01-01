@@ -24,12 +24,16 @@ function setup() {
       })
     },
     storage: {local: storage(), session: storage()},
-    tabs: {onRemoved: event(), onUpdated: event()},
+    idle: {queryState:async()=> 'active', setDetectionInterval(){}, onStateChanged:event()},
+    windows: {getLastFocused:async()=>({focused:true,id:1}), onFocusChanged:event()},
+    tabs: {query:async()=>[],onActivated:event(), onRemoved: event(), onUpdated: event()},
     alarms: {onAlarm: event(), create() {}}
   };
   let now = 1000;
-  const context = {importScripts() {}, chrome, console, Date: {now: () => ++now}};
+  chrome.storage.local.set({fallback:'off'});
+  const context = {URL, clearTimeout, setTimeout:()=>1, advance(ms){now+=ms;}, importScripts() {}, chrome, console, Date: {now: () => ++now}};
   runInNewContext(readFileSync(`${__dirname}/modes.js`, 'utf8'), context);
+  runInNewContext(readFileSync(`${__dirname}/auto.js`, 'utf8'), context);
   runInNewContext(readFileSync(`${__dirname}/worker.js`, 'utf8'), context);
   const state = () => new Promise(resolve => chrome.runtime.onMessage.fire({type: 'state'}, {}, resolve));
   const play = (id, title, origin = 'https://music.youtube.com') =>
@@ -76,9 +80,9 @@ test('shares YouTube Music, falls back after closing a tab, and clears when disa
 test('pinning changes Discord while the track remains controllable, and sharing off overrides pins', async () => {
   const {state, set, play, chrome} = setup();
   play(12,'Track');
-  await set({type:'configure',value:'Sponsor chase',priority:'pin'});
+  await set({type:'configure',value:'One last commit',priority:'pin'});
   const pinned = await state();
-  assert.equal(pinned.preview.artist,'Following up on my follow-up.');
+  assert.equal(pinned.preview.artist,'Famous last words.');
   assert.equal(pinned.player.track.title,'Track');
   assert.equal((await set({type:'control',id:8,url:'',action:'toggle'})).ok,false);
   chrome.tabs.sendMessage = async (id,m) => ({ok: id === 12 && m.action === 'toggle'});
@@ -107,4 +111,82 @@ test('paused player remains available while idle mode is shown, resuming restore
   assert.equal((await state()).preview.title,'Lab');
   assert.equal((await set({type:'configure',custom:['','',0]})).ok,false);
   assert.equal((await set({type:'configure',value:'unknown'})).ok,false);
+});
+
+test('only approved domains map to apps and no document or chat titles leave detection', async () => {
+  const {context,chrome,state} = setup();
+  const manifest = require('./manifest.json');
+  for (const a of context.APPS) for (const host of a.hosts) {
+    assert.ok(manifest.host_permissions.includes('https://' + host + '/*'));
+    assert.equal(context.website('https://'+host+'/document/d/private'),a.id);
+  }
+  for (const url of ['https://github.com.evil.example/','https://docs.google.com/spreadsheets/d/key','http://figma.com/','about:blank']) assert.equal(context.website(url),'');
+  chrome.tabs.query = async () => [{url:'https://chatgpt.com/c/private',title:'confidential'}];
+  chrome.tabs.onActivated.fire();
+  await state();
+  context.advance(15100);
+  chrome.tabs.onActivated.fire();
+  const data = await state();
+  assert.equal(data.preview.app,'gpt');
+  assert.doesNotMatch(JSON.stringify(data),/confidential|private/);
+});
+
+test('brief switches do not flicker, music and work swap priority, opt out takes effect immediately', async () => {
+  const {state,set,chrome,play,context} = setup();
+  let url='https://www.figma.com/design/xyz';
+  chrome.tabs.query=async()=>[{url}];
+  const tick=async ms=>{context.advance(ms);chrome.tabs.onActivated.fire();return state();};
+  await tick(0);
+  assert.equal((await tick(14000)).preview,null);
+  assert.equal((await tick(1100)).preview.app,'figma');
+  url='https://chatgpt.com/';
+  await tick(0);
+  assert.equal((await tick(5000)).preview.app,'figma');
+  url='https://www.figma.com/';
+  await tick(0);
+  play(9,'Example','https://www.youtube.com');
+  assert.equal((await state()).preview.title,'Example');
+  await set({type:'configure',preferences:{workFirst:true,lines:{figma:'One final pixel'}}});
+  assert.equal((await state()).preview.artist,'One final pixel');
+  await set({type:'configure',preferences:{disabled:['figma']}});
+  assert.equal((await state()).preview.title,'Example');
+});
+
+test('desktop focus, lock, away, pin override and disabled detection', async()=>{
+  const {state,set,chrome,context}=setup();
+  chrome.windows.getLastFocused=async()=>({focused:false});
+  await state();
+  runInNewContext("port.onMessage.fire({event:'focus',app:'cursor'})",context);
+  await state();
+  context.advance(15100);
+  chrome.windows.onFocusChanged.fire();
+  assert.equal((await state()).preview.app,'cursor');
+  await set({type:'configure',value:'Locked in',priority:'pin'});
+  assert.equal((await state()).preview.title,'Locked in');
+  for (const mode of ['locked','idle']) {
+    chrome.idle.queryState=async()=>mode;
+    chrome.idle.onStateChanged.fire();
+    assert.equal((await state()).preview,null);
+  }
+  chrome.idle.queryState=async()=> 'active';
+  chrome.idle.onStateChanged.fire();
+  assert.equal((await state()).preview.title,'Locked in');
+  await set({type:'configure',value:'off',preferences:{desktop:false}});
+  assert.equal((await state()).preview,null);
+});
+
+test('incognito and background windows do not supply browser activity',async()=>{
+  const {state,chrome,context}=setup();
+  chrome.tabs.query=async()=>[{url:'https://github.com/',incognito:true}];
+  await state();
+  context.advance(20000);
+  chrome.tabs.onActivated.fire();
+  assert.equal((await state()).preview,null);
+  chrome.windows.getLastFocused=async()=>({focused:false});
+  chrome.tabs.query=async()=>[{url:'https://github.com/'}];
+  chrome.windows.onFocusChanged.fire();
+  await state();
+  context.advance(20000);
+  chrome.windows.onFocusChanged.fire();
+  assert.equal((await state()).preview,null);
 });
