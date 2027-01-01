@@ -21,7 +21,7 @@ jobs:
           $url = [Uri]::new((Resolve-Path extension/demo-board.html).Path).AbsoluteUri
           $out = Join-Path $PWD 'popup.png'
           $profile = Join-Path $env:RUNNER_TEMP 'mecurrently-capture'
-          Start-Process -FilePath $chrome -ArgumentList @('--headless=new','--no-first-run','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files','--window-size=1328,648','--virtual-time-budget=3000',"--user-data-dir=`"$profile`"","--screenshot=`"$out`"",$url) -Wait
+          Start-Process -FilePath $chrome -ArgumentList @('--headless=new','--no-first-run','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files','--window-size=1328,668','--virtual-time-budget=3000',"--user-data-dir=`"$profile`"","--screenshot=`"$out`"",$url) -Wait
           if (!(Test-Path $out)) { throw 'No screenshot produced' }
           Add-Type -AssemblyName System.Drawing
           $img = [Drawing.Image]::FromFile($out)
