@@ -1,21 +1,19 @@
 globalThis.MODES = [
-  ['Figma at 2 AM', 'Moved it 1px. Moved it back.', 0],
+  ['Figma', 'Just one more pixel.', 0],
   ['One last commit', 'Famous last words.', 1],
   ['Academic comeback', 'Starting tomorrow since 2024.', 4],
   ['Let him cook', 'No idea what he’s doing.', 2],
   ['Locked in', '47 tabs. Zero distractions.', 8],
   ['Professional procrastinator', 'Researching how to start.', 7],
   ['Trust the process', 'The process is ChatGPT.', 5],
-  ['Final_final_v7', 'Actually final this time.', 6],
   ['Doing absolutely nothing', 'And somehow still busy.', 3],
-  ['Unavailable', 'Probably said yes to another project.', 7],
-  ['Side quest', 'Anything except the main task.', 6],
+  ['Unavailable', 'Overbooked. Again.', 7],
   ['Sanskari mode', 'Username checks out. Allegedly.', 0]
 ];
 
 // Only explicitly listed hosts can supply a work activity. Never use page titles.
 globalThis.APPS = [
-  ['figma','Figma','Designing in Figma',['figma.com','www.figma.com'],['Just one more pixel.','Final_final_v7. For real this time.','Undoing the last two hours.']],
+  ['figma','Figma','Designing in Figma',['figma.com','www.figma.com'],['Just one more pixel.','Undoing the last two hours.']],
   ['gpt','ChatGPT','Prompt engineering',['chatgpt.com','chat.openai.com'],['Bro, think properly.','I said keep the rest unchanged.','Giving it one final chance. Again.']],
   ['claude','Claude','Asking Claude',['claude.ai'],['Getting a second opinion on the first one.','Cross-examining ChatGPT.']],
   ['gemini','Gemini','Asking Gemini',['gemini.google.com'],['Making it a panel discussion.','Two models disagreed. Bring in a third.']],
@@ -36,7 +34,8 @@ globalThis.APPS = [
 
 // Manual modes and detected work are separate even when their text matches.
 globalThis.MODE_ICONS = {
-  'Figma at 2 AM':'figma',
+  'Figma':'figma',
+  'Unavailable':'unavailable',
   'One last commit':'cat09',
   'Academic comeback':'cat02',
   'Let him cook':'cat11',

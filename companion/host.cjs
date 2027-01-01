@@ -46,6 +46,7 @@ function label(value) {
 }
 
 const iconFiles = {
+  unavailable:'unavailable.jpg',
   "amity": "amity.png",
   "canva": "canva.png",
   "cat00": "cat00.jpg",
@@ -74,6 +75,7 @@ const iconFiles = {
   "vercel": "vercel.png"
 };
 function iconUrl(key) {
+  if (key === 'unavailable') return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/536aa38edb55c9805ba5b221f20569155740c644/extension/icons/unavailable.jpg';
   if (!Object.hasOwn(iconFiles, key)) return undefined;
   return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/' + iconFiles[key];
 }
@@ -89,6 +91,11 @@ const appLinks = new Map([
   ['meet',['Google Meet','meet.google.com']], ['docs',['Google Docs','docs.google.com']],
   ['luma',['Luma','luma.com']]
 ]);
+// Only detected IDs choose an app name. A preset with the same icon keeps its title.
+const displayNames = new Map([
+  ['code','Visual Studio Code'], ['photoshop','Adobe Photoshop'],
+  ['iitm','IIT Madras'], ['amity','Amity LMS']
+]);
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
@@ -96,6 +103,7 @@ function activity(track, now = Date.now()) {
     const result = {type:0,details:title,state:label(track.artist) || 'Custom activity'};
     const icon = iconUrl(track.app || track.icon);
     const link = appLinks.get(track.app);
+    result.name = displayNames.get(track.app) || link?.[0] || title;
     const url = link ? 'https://' + link[1] + '/' : 'https://github.com/SanskariXD/MeCurrently';
     result.buttons = [{label:link ? 'Open ' + link[0] : 'About MeCurrently', url}];
     result.details_url = url;
@@ -104,7 +112,7 @@ function activity(track, now = Date.now()) {
   }
   const video = track.source === 'video';
   const artist = label(track.artist);
-  const result = {type: 2, details: title, state: artist || 'YouTube Music'};
+  const result = {name:'YouTube Music', type: 2, details: title, state: artist || 'YouTube Music'};
   const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
   const badge = iconUrl('music');
   result.assets = art
@@ -199,7 +207,14 @@ function observe(output, spawn = require('node:child_process').spawn) {
   child.once('exit',unavailable);
   const lines = require('node:readline').createInterface({input:child.stdout});
   lines.on('line',id=>{
-    if (!stopped) output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt','photoshop'].includes(id) ? id : ''}));
+    if (stopped) return;
+    if (id.startsWith('open:')) {
+      const ids = new Set(id.slice(5).split(','));
+      const apps = ['figma','code','cursor','slack','canva','gpt','photoshop'].filter(key=>ids.has(key));
+      output.write(encode({event:'focus',app:apps[0] || '',apps,game:ids.has('game')}));
+      return;
+    }
+    output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt','photoshop'].includes(id) ? id : ''}));
   });
   return () => { stopped = true; lines.close(); child.kill(); };
 }

@@ -13,7 +13,7 @@ test('formats listening and progress, and filters unsupported asset and track UR
   assert.deepEqual(activity({
     title: ' Track ', artist: 'Artist', position: 10, duration: 60, rate: 2,
     art: 'https://evil.example/image', url: 'https://music.youtube.com.evil.example/watch'
-  }, 20000), {type: 2, details: 'Track', state: 'Artist', assets:musicAssets, timestamps: {start: 15, end: 45}});
+  }, 20000), {name:'YouTube Music', type: 2, details: 'Track', state: 'Artist', assets:musicAssets, timestamps: {start: 15, end: 45}});
   assert.equal(activity(null), null);
 });
 
@@ -68,10 +68,21 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
       assert.deepEqual((await messages.next()).value.value, {ok: true});
     }
     await send({title: 'Test Song', url: 'https://music.youtube.com/watch?v=example'});
+    assert.equal(received[0].name,'YouTube Music');
     assert.equal(received[0].details, 'Test Song');
     assert.equal(received[0].buttons[0].url, 'https://music.youtube.com/watch?v=example');
+    await send({source:'custom',app:'figma',title:'Designing in Figma',artist:'Just one more pixel.'});
+    assert.equal(received[1].name,'Figma');
+    assert.equal(received[1].details,'Designing in Figma');
+    assert.equal(received[1].state,'Just one more pixel.');
+    assert.ok(received[1].assets.large_image.endsWith('/figma.png'));
+    assert.equal(received[1].buttons[0].url,'https://www.figma.com/');
+    await send({source:'custom',title:'One last commit',icon:'cat09'});
+    assert.equal(received[2].name,'One last commit');
+    assert.ok(received[2].assets.large_image.endsWith('/cat09.jpg'));
+    assert.equal(connections,1);
     await send(null);
-    assert.equal(received[1], null);
+    assert.equal(received[3], null);
     peer.destroy();
     // Let EOF reach the host before sending the next event.
     await new Promise(resolve => setTimeout(resolve, 50));
@@ -87,14 +98,14 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
 });
 
 test('formats regular YouTube and custom idle activity', () => {
-  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:2,details:'A video',state:'Creator',assets:musicAssets,buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
-  assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity',...personalLinks});
+  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {name:'YouTube Music',type:2,details:'A video',state:'Creator',assets:musicAssets,buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
+  assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {name:'Exploring ideas',type:0,details:'Exploring ideas',state:'Custom activity',...personalLinks});
   assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
 });
 
 test('sends both lines of a mode without playback details', () => {
   const payload = activity({source:'custom',title:'One last commit',artist:'Deployed a fix for the fix.',duration:80,position:3,rate:1});
-  assert.deepEqual(payload,{type:0,details:'One last commit',state:'Deployed a fix for the fix.',...personalLinks});
+  assert.deepEqual(payload,{name:'One last commit',type:0,details:'One last commit',state:'Deployed a fix for the fix.',...personalLinks});
 });
 
 test('desktop observer emits only allowlisted identifiers and stops with the host',async()=>{
@@ -154,4 +165,32 @@ test('work links use fixed public homepages and personal activities keep their o
   const mode=activity({source:'custom',title:'Figma at 2 AM',icon:'figma'});
   assert.ok(mode.assets.large_image.endsWith('/figma.png'));
   assert.equal(mode.buttons[0].url,project);
+});
+
+test('all detected apps use display names independently of details and preset artwork',()=>{
+  const context={};
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(__dirname + '/../extension/modes.js','utf8'),context);
+  for(const app of context.APPS){
+    const card=activity({source:'custom',app:app.id,title:app.title});
+    assert.equal(card.name,({code:'Visual Studio Code',photoshop:'Adobe Photoshop'})[app.id] || app.name);
+    assert.equal(card.details,app.title);
+  }
+  assert.equal(activity({source:'custom',icon:'figma',title:'Figma at 2 AM'}).name,'Figma at 2 AM');
+});
+
+test('only allowlisted app IDs and a game flag cross the native boundary',async()=>{
+  const child=new (require('node:events').EventEmitter)();
+  child.stdout=new PassThrough();
+  child.kill=()=>{};
+  const output=new PassThrough();
+  const stop=require('./host.cjs').observe(output,()=>child);
+  child.stdout.write('open:game,figma,private-document,figma,gpt\r\n');
+  const event=(await frames(output).next()).value.value;
+  assert.deepEqual(event,{event:'focus',app:'figma',apps:['figma','gpt'],game:true});
+  stop();
+});
+test('Unavailable uses its standalone cover and retains the custom button',()=>{
+  const card=activity({source:'custom',title:'Unavailable',icon:'unavailable'});
+  assert.ok(card.assets.large_image.endsWith('/icons/unavailable.jpg'));
+  assert.equal(card.buttons[0].url,project);
 });
