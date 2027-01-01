@@ -130,11 +130,6 @@ Both executables appear in `windows/`. Continue from installation step 02.
 
 </details>
 
-## Contributors
-
-[Anjan Shetty](https://github.com/SanskariXD) · Creator and maintainer<br>
-ChatGPT by OpenAI · UI, implementation, tests and documentation
-
 ---
 
 [Windows builds](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml) · [Release history](https://github.com/SanskariXD/MeCurrently/releases) · [Asset credits](extension/icons/CREDITS.txt) · [MIT license](LICENSE)
