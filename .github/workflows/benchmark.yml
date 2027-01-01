@@ -1,0 +1,17 @@
+name: Windows resource benchmark
+on:
+  push:
+    branches: ['benchmark/windows-resources']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+      - run: node --build-sea companion/sea.json
+      - run: node companion/benchmark.cjs
