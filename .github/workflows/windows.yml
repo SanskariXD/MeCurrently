@@ -10,8 +10,15 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '26.x'
@@ -19,10 +26,71 @@ jobs:
         run: node --test companion/host.test.cjs extension/worker.test.cjs
       - name: Build the Windows companion
         run: node --build-sea companion/sea.json
+      - name: Azure login for publisher signing
+        if: github.ref == 'refs/heads/main' && vars.WINDOWS_SIGNING_ENABLED == 'true'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Authenticode sign the companion and PowerShell scripts
+        if: github.ref == 'refs/heads/main' && vars.WINDOWS_SIGNING_ENABLED == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: ${{ github.workspace }}\windows
+          files-folder-filter: exe,ps1
+          files-folder-recurse: false
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          description: MeCurrently Windows companion
+          description-url: https://github.com/SanskariXD/MeCurrently
+      - name: Check Authenticode status
+        shell: pwsh
+        env:
+          EXPECT_SIGNED: ${{ github.ref == 'refs/heads/main' && vars.WINDOWS_SIGNING_ENABLED == 'true' }}
+        run: |
+          $files = Get-ChildItem windows -File | Where-Object Extension -in '.exe','.ps1'
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+            Write-Host "$($file.Name): $($signature.Status)"
+            if ($env:EXPECT_SIGNED -eq 'true' -and ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate)) {
+              throw "Valid timestamped publisher signature required for $($file.Name)"
+            }
+          }
+          if ($env:EXPECT_SIGNED -ne 'true') {
+            Write-Host 'Publisher signing not configured for this build. GitHub provenance is separate from Authenticode.'
+          }
       - name: Verify the packaged native host starts
         shell: pwsh
         run: |
           cmd /c "windows\MeCurrently.exe < NUL"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Write SHA-256 package manifest
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem extension,windows,docs -Recurse -File; Get-Item README.md,LICENSE,SECURITY.md)
+          $files | Sort-Object FullName | ForEach-Object {
+            $relative = [IO.Path]::GetRelativePath($PWD.Path,$_.FullName).Replace('\','/')
+            "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $relative"
+          } | Set-Content SHA256SUMS.txt -Encoding ascii
+      - name: Sign build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            windows/MeCurrently.exe
+            SHA256SUMS.txt
+      - name: Verify signed build provenance
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh attestation verify SHA256SUMS.txt --repo ${{ github.repository }} --signer-workflow "${{ github.repository }}/.github/workflows/windows.yml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh attestation verify windows/MeCurrently.exe --repo ${{ github.repository }} --signer-workflow "${{ github.repository }}/.github/workflows/windows.yml"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
@@ -30,6 +98,9 @@ jobs:
           path: |
             extension/
             windows/
+            docs/
             README.md
             LICENSE
+            SECURITY.md
+            SHA256SUMS.txt
           if-no-files-found: error
