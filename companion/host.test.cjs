@@ -109,3 +109,22 @@ test('desktop observer emits only allowlisted identifiers and stops with the hos
   assert.equal(killed,true);
   out.end();
 });
+
+test('Windows foreground helper starts and reports a safe first sample', {
+  skip: process.platform !== 'win32', timeout: 25000
+}, async () => {
+  const output = new PassThrough();
+  const stop = require('./host.cjs').observe(output);
+  const timeout = setTimeout(() => output.end(), 20000);
+  try {
+    const first = await frames(output).next();
+    assert.equal(first.done, false, 'No initial desktop sample');
+    assert.equal(first.value.value.event, 'focus');
+    assert.ok(!first.value.value.unavailable, 'Windows foreground helper failed to start');
+    assert.ok(['','figma','code','cursor','slack','canva','gpt'].includes(first.value.value.app));
+  } finally {
+    clearTimeout(timeout);
+    stop();
+    output.end();
+  }
+});
