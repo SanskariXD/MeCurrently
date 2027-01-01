@@ -1,5 +1,6 @@
 :root{color-scheme:dark;--ink:#f5f5f7;--sub:#acadb5;--sky:#cde9fb;--ground:#0c0d10}
 *{box-sizing:border-box}
+/* Keep the root transparent so the body gradient fills the native popup corners. */
 body{margin:0;width:420px;background:radial-gradient(ellipse at 5% 8%,#243644,transparent 49%),radial-gradient(ellipse at 88% 76%,#242134,transparent 46%),#0d1016;color:var(--ink);font:14px/1.25 "Segoe UI",system-ui,sans-serif;padding:0 17px}
 h1,h2,h3,p{margin:0}
 button,input,select{font:inherit;color:inherit;cursor:pointer;border:0;background:none;margin:0;padding:0}
@@ -80,7 +81,6 @@ header .tools,.check,#actual,#rules{display:flex;align-items:center;gap:12px}
 #apps input[type=text]{margin:4px 0 14px;font-size:12px;padding:9px}
 #settings .actions{position:sticky;bottom:-19px;background:#191a1e;padding:12px 0 16px}
 #savePrefs{background:#f4f4f6;flex:1;color:#101114}
-/* Let the popup background fill the browser’s native frame. */
 .player{box-shadow:inset 0 0 0 1px #ffffff2b,0 8px 20px #0003}
 #actual,.caption button,.actions button,.timing,#rules,#edit,.picker{
   background:linear-gradient(145deg,#ffffff12,#ffffff07);
