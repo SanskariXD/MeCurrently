@@ -114,6 +114,10 @@ async function reconcile(probe = false) {
   const title = mode?.[0] || (PRESETS.includes(name) ? name : '');
   const fallback = title ? {source:'custom', title, artist:mode?.[1] || 'Custom activity'} : null;
   const track = decide({enabled,away,pin:priority === 'pin' ? fallback : null,workFirst,work,music,fallback});
+  if (track?.source === 'custom') {
+    // A real app always wins over a similarly named personal mode.
+    track.icon = track.app || (value !== 'mine' && Object.hasOwn(CATS,title) ? CATS[title] : '');
+  }
   await chrome.storage.session.set({preview: track});
   let adjusted = track;
   if (track && track === music) {

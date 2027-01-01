@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MeCurrently",
   "description": "Control YouTube playback and share music, supported foreground apps or a personal mode on Discord.",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "permissions": [
     "nativeMessaging",
     "storage",
@@ -37,7 +37,8 @@
     "https://meet.google.com/*",
     "https://docs.google.com/*",
     "https://lu.ma/*",
-    "https://luma.com/*"
+    "https://luma.com/*",
+    "https://photoshop.adobe.com/*"
   ],
   "background": {
     "service_worker": "worker.js"

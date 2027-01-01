@@ -190,3 +190,18 @@ test('incognito and background windows do not supply browser activity',async()=>
   chrome.windows.onFocusChanged.fire();
   assert.equal((await state()).preview,null);
 });
+
+test('a detected editor and a manual mode with identical text use different icons',async()=>{
+  const {chrome,state,context,set} = setup();
+  chrome.windows.getLastFocused=async()=>({focused:false});
+  await state();
+  for (const app of ['photoshop','code']) {
+    runInNewContext("port.onMessage.fire({event:'focus',app:'"+app+"'})",context);
+    await state();
+    context.advance(15100);
+    chrome.windows.onFocusChanged.fire();
+    assert.equal((await state()).preview.icon,app);
+  }
+  await set({type:'configure',value:'One last commit',priority:'pin'});
+  assert.equal((await state()).preview.icon,'cat09');
+});

@@ -8,8 +8,8 @@ Auto starts enabled. Music first is the default. With Work first, a recognized f
 
 The settings icon lets you switch work detection and the Windows helper on or off, choose priority, exclude individual apps and replace each app’s random second line. A blank field restores that app’s built-in lines. Each line stays consistent until the next work session.
 
-- Web: Figma, ChatGPT, Claude, Gemini, VS Code web, GitHub, Vercel, IIT Madras study portals, Amizone/Amity LMS, LeetCode, Canva, Slack, Google Meet, Google Docs documents and Luma. The exact list of supported HTTPS hosts is in extension/modes.js. A focused site indicates presence on the site, not a verified meeting or task.
-- Windows: foreground Figma, VS Code, Cursor, Slack, Canva and ChatGPT processes. The browser must be running. Unrecognized apps are ignored.
+- Web: Figma, ChatGPT, Claude, Gemini, VS Code web, GitHub, Vercel, IIT Madras study portals, Amizone/Amity LMS, LeetCode, Canva, Photoshop, Slack, Google Meet, Google Docs documents and Luma. The exact list of supported HTTPS hosts is in extension/modes.js. A focused site indicates presence on the site, not a verified meeting or task.
+- Windows: foreground Figma, VS Code, Cursor, Slack, Photoshop, Canva and ChatGPT processes. The browser must be running. Unrecognized apps are ignored.
 
 The extension requests access to the listed sites and system idle state. Work detection matches the active tab locally and sends only preset text or your chosen second line to Discord. It does not send work URLs, window titles, document names or prompts. Incognito tabs are ignored. YouTube playback separately shares media metadata, artwork and a watch link. A local Windows PowerShell process checks the foreground process once per second and reports only supported IDs or an empty value. Turning off desktop detection, disabling work detection or pausing sharing stops that process. If Windows policy blocks it, web activity can still work.
 
@@ -19,7 +19,7 @@ The companion talks directly to Discord Desktop over a local named pipe. No Disc
 
 Play, pause or seek the most recently active supported tab from the popup. The player remains usable with Discord sharing off. Playback controls are limited to YouTube Music and standard YouTube watch pages.
 
-Swipe the covers, click one, or use arrow keys. Browsing does not publish a mode. Choose **When idle** to fill gaps in playback or **Always** to pin the mode over playback, then press **Set mode**. **Shuffle** picks a random built-in mode each idle session. **Clear mode** restores media-only activity. Editing the personal slot updates that mode immediately if selected. Its text stays in local browser storage and is sent to Discord only when shared. Artwork on the mode cards is local to the popup.
+Swipe the covers, click one, or use arrow keys. Browsing does not publish a mode. Choose **When idle** to fill gaps in playback or **Always** to pin the mode over playback, then press **Set mode**. **Shuffle** picks a random built-in mode each idle session. **Clear mode** restores media-only activity. Editing the personal slot updates that mode immediately if selected. Its text stays in local browser storage and is sent to Discord only when shared. App logos and selected cat stickers are bundled in the popup. Discord receives versioned public GitHub image links for those activities. Music keeps its cover art and uses the YouTube Music badge. An unrecognized custom slot sends no image URL.
 
 V2 requires the updated companion for Windows detection and Listening mode on regular videos. Rebuild and reinstall it if upgrading from a previous release.
 

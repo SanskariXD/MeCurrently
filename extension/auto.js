@@ -1,5 +1,5 @@
 const appById = new Map(APPS.map(a => [a.id,a]));
-const desktopIds = ['figma','code','cursor','slack','canva','gpt'];
+const desktopIds = ['figma','code','cursor','slack','canva','gpt','photoshop'];
 function website(value) {
   try {
     const u = new URL(value);

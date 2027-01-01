@@ -1,4 +1,12 @@
 const $ = id => document.getElementById(id);
+function iconPath(key) {
+  return 'icons/' + key + (key.startsWith('cat') ? '.jpg' : '.png');
+}
+function setIcon(element,key) {
+  element.style.backgroundImage = 'url("' + iconPath(key) + '")';
+  element.style.backgroundPosition = 'center';
+  element.style.backgroundSize = 'cover';
+}
 const deck = document.querySelector('.deck');
 const send = message => chrome.runtime.sendMessage(message);
 let items = MODES.slice(), index = 0, selected, config, player, dragging = false, timer, loading = false;
@@ -45,6 +53,7 @@ function build() {
     const tile = document.createElement('button');
     tile.className = 'tile';
     tile.style.backgroundPosition = (art % 3) * 50 + '% ' + Math.floor(art / 3) * 50 + '%';
+    if (i < MODES.length && Object.hasOwn(CATS,name)) setIcon(tile,CATS[name]);
     tile.setAttribute('aria-label',name);
     tile.title = name;
     tile.onclick = () => { if (!swiped) choose(i); };
@@ -188,7 +197,10 @@ function showSettings() {
   for (const app of APPS) {
     const row = document.createElement('label');
     row.className = 'check';
-    row.append(app.name);
+    const logo = document.createElement('img');
+    logo.alt = '';
+    logo.src = iconPath(app.id);
+    row.append(logo, app.name);
     const box = document.createElement('input');
     box.type = 'checkbox';
     box.id = 'allow-' + app.id;
@@ -233,10 +245,19 @@ function now(s) {
   $('nowLine').textContent = $('nowLine').title = info;
   $('autoLink').textContent = s.config.priority === 'pin' ? 'Unpin' : s.config.auto ? 'Auto' : 'Manual';
   const badge = $('badge');
-  badge.hidden = !app;
-  if (app) {
-    badge.style.backgroundPosition = (app.art%4)*100/3+'% '+Math.floor(app.art/4)*100/3+'%';
-    badge.title = app.name;
+  badge.hidden = !a || !s.enabled || s.away;
+  if (badge.hidden) return;
+  const music = a.source !== 'custom';
+  const manual = s.config.value === 'mine' ? s.config.custom : MODES.find(m=>m[0]===a.title);
+  const key = music ? 'music' : app?.id || a.icon ||
+    (s.config.value !== 'mine' && Object.hasOwn(CATS,a.title) ? CATS[a.title] : '');
+  badge.title = music ? 'YouTube Music' : app?.name || a.title;
+  if (key) setIcon(badge,key);
+  else {
+    const art = manual?.[2] || 0;
+    badge.style.backgroundImage = '';
+    badge.style.backgroundSize = '';
+    badge.style.backgroundPosition = (art%3)*50+'% '+Math.floor(art/3)*50+'%';
   }
 }
 

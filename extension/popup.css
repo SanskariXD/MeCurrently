@@ -25,7 +25,10 @@ header label{gap:9px;font-size:12px;color:#d4d5db;cursor:pointer}
 .cover{height:386px;top:-95px;background-position:50% 100%}
 .shade{z-index:-1;background:linear-gradient(90deg,#050912a6,transparent 85%),linear-gradient(#08091247,transparent 31%,#05081396)}
 .top{font-size:12px;font-weight:550}.top span{display:flex;align-items:center;gap:7px}
-.top span:before{content:"";display:block;background:white;width:14px;height:14px;clip-path:polygon(14% 5%,94% 50%,14% 95%)}
+.top span:before{content:"";display:block;background:white url(icons/music.png) center/122% no-repeat;width:21px;height:21px;border-radius:50%}
+#apps .check img{width:24px;height:24px;border-radius:6px}
+#apps .check input{margin-left:auto}
+
 #open,#launch a{padding:6px 11px;border-radius:20px;background:#eef8ffed;color:#152331;font-size:12px;font-weight:600}
 #launch{justify-content:start;gap:7px}
 .track{min-width:0;flex:1;margin-right:12px;text-shadow:0 1px 8px #0005}
@@ -64,7 +67,7 @@ header .tools,.check,#actual,#rules{display:flex;align-items:center;gap:12px}
 #rules{width:26px;height:32px;justify-content:center;color:#d5d7dd}
 #rules svg{width:19px}
 #actual{min-height:47px;gap:10px;margin-top:8px}
-#badge{width:36px;height:36px;flex:none;border-radius:10px;background-image:url(apps.webp);background-size:403% 403%}
+#badge{width:36px;height:36px;flex:none;border-radius:10px;background-image:url(covers.webp);background-size:303% 303%}
 #actual div{min-width:0;flex:1}
 #actual strong,#actual p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #actual strong{font-weight:570;font-size:13px}#actual p{font-size:12px;color:var(--sub);margin-top:2px}

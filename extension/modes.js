@@ -30,5 +30,18 @@ globalThis.APPS = [
   ['slack','Slack','Catching up on Slack',['app.slack.com'],['Could’ve been a message. Wait.','Circling back to the circle back.']],
   ['meet','Google Meet','On Google Meet',['meet.google.com'],['You’re on mute.','Can everyone see my screen?']],
   ['docs','Google Docs','Writing something',['docs.google.com'],['Professionally overthinking.','The heading is done.']],
+  ['photoshop','Photoshop','Editing in Photoshop',['photoshop.adobe.com'],['Just one more layer.','Layer 47 copy 3 is holding this together.']],
   ['luma','Luma','Planning an event',['lu.ma','luma.com'],['One more workshop won’t hurt.','Counting check-ins and burgers.']]
 ].map(([id,name,title,hosts,lines],art)=>({id,name,title,hosts,lines,art}));
+
+// Manual modes and detected work are separate even when their text matches.
+globalThis.CATS = {
+  'One last commit':'cat09',
+  'Academic comeback':'cat02',
+  'Let him cook':'cat11',
+  'Locked in':'cat08',
+  'Professional procrastinator':'cat05',
+  'Trust the process':'cat12',
+  'Doing absolutely nothing':'cat00',
+  'Sanskari mode':'cat10'
+};

@@ -45,15 +45,56 @@ function label(value) {
   return typeof value === 'string' ? value.trim().slice(0, 120) : '';
 }
 
+const iconFiles = {
+  "amity": "amity.png",
+  "canva": "canva.png",
+  "cat00": "cat00.jpg",
+  "cat02": "cat02.jpg",
+  "cat05": "cat05.jpg",
+  "cat08": "cat08.jpg",
+  "cat09": "cat09.jpg",
+  "cat10": "cat10.jpg",
+  "cat11": "cat11.jpg",
+  "cat12": "cat12.jpg",
+  "claude": "claude.png",
+  "code": "code.png",
+  "cursor": "cursor.png",
+  "docs": "docs.png",
+  "figma": "figma.png",
+  "gemini": "gemini.png",
+  "github": "github.png",
+  "gpt": "gpt.png",
+  "iitm": "iitm.png",
+  "leetcode": "leetcode.png",
+  "luma": "luma.png",
+  "meet": "meet.png",
+  "music": "music.png",
+  "photoshop": "photoshop.png",
+  "slack": "slack.png",
+  "vercel": "vercel.png"
+};
+function iconUrl(key) {
+  if (!Object.hasOwn(iconFiles, key)) return undefined;
+  return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/' + iconFiles[key];
+}
+
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
-  if (track.source === 'custom') return {type: 0, details: title, state: label(track.artist) || 'Custom activity'};
+  if (track.source === 'custom') {
+    const result = {type:0,details:title,state:label(track.artist) || 'Custom activity'};
+    const icon = iconUrl(track.app || track.icon);
+    if (icon) result.assets = {large_image:icon,large_text:title};
+    return result;
+  }
   const video = track.source === 'video';
   const artist = label(track.artist);
   const result = {type: 2, details: title, state: artist || 'YouTube Music'};
   const art = urlFor(track.art, url => /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname));
-  if (art) result.assets = {large_image: art, large_text: label(track.album) || title};
+  const badge = iconUrl('music');
+  result.assets = art
+    ? {large_image:art,large_text:label(track.album) || title,small_image:badge,small_text:'YouTube Music'}
+    : {large_image:badge,large_text:'YouTube Music'};
   const link = urlFor(track.url, url => url.hostname === (video ? 'www.youtube.com' : 'music.youtube.com') && url.pathname === '/watch');
   if (link) result.buttons = [{label: video ? 'Open on YouTube' : 'Open in YouTube Music', url: link}];
   const {position, duration, rate} = track;
@@ -139,7 +180,7 @@ public static class ActiveWindow {
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint owner);
 }
 '@
-$apps = @{Figma='figma'; Code='code'; 'Code - Insiders'='code'; Cursor='cursor'; Slack='slack'; Canva='canva'; ChatGPT='gpt'}
+$apps = @{Figma='figma'; Code='code'; 'Code - Insiders'='code'; Cursor='cursor'; Slack='slack'; Canva='canva'; ChatGPT='gpt'; Photoshop='photoshop'}
 $previous = 'init'
 $parent = [System.Diagnostics.Process]::GetProcessById(PARENT_PID)
 while (-not $parent.HasExited) {
@@ -173,7 +214,7 @@ function observe(output, spawn = require('node:child_process').spawn) {
   child.once('exit',unavailable);
   const lines = require('node:readline').createInterface({input:child.stdout});
   lines.on('line',id=>{
-    if (!stopped) output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt'].includes(id) ? id : ''}));
+    if (!stopped) output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt','photoshop'].includes(id) ? id : ''}));
   });
   return () => { stopped = true; lines.close(); child.kill(); };
 }

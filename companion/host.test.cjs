@@ -5,11 +5,13 @@ const {once} = require('node:events');
 const {createServer} = require('node:net');
 const {activity, encode, frames, run} = require('./host.cjs');
 
+const musicAssets = {large_image:'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/music.png',large_text:'YouTube Music'};
+
 test('formats listening and progress, and filters unsupported asset and track URLs', () => {
   assert.deepEqual(activity({
     title: ' Track ', artist: 'Artist', position: 10, duration: 60, rate: 2,
     art: 'https://evil.example/image', url: 'https://music.youtube.com.evil.example/watch'
-  }, 20000), {type: 2, details: 'Track', state: 'Artist', timestamps: {start: 15, end: 45}});
+  }, 20000), {type: 2, details: 'Track', state: 'Artist', assets:musicAssets, timestamps: {start: 15, end: 45}});
   assert.equal(activity(null), null);
 });
 
@@ -83,7 +85,7 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
 });
 
 test('formats regular YouTube and custom idle activity', () => {
-  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:2,details:'A video',state:'Creator',buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
+  assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:2,details:'A video',state:'Creator',assets:musicAssets,buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
   assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity'});
   assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
 });
@@ -121,10 +123,21 @@ test('Windows foreground helper starts and reports a safe first sample', {
     assert.equal(first.done, false, 'No initial desktop sample');
     assert.equal(first.value.value.event, 'focus');
     assert.ok(!first.value.value.unavailable, 'Windows foreground helper failed to start');
-    assert.ok(['','figma','code','cursor','slack','canva','gpt'].includes(first.value.value.app));
+    assert.ok(['','figma','code','cursor','slack','canva','gpt','photoshop'].includes(first.value.value.app));
   } finally {
     clearTimeout(timeout);
     stop();
     output.end();
   }
+});
+
+test('app logos win over sticker choices, and music keeps album art',()=>{
+  const app = activity({source:'custom',app:'photoshop',icon:'cat00',title:'Editing'});
+  assert.ok(app.assets.large_image.endsWith('/photoshop.png'));
+  const cat = activity({source:'custom',icon:'cat02',title:'Academic comeback'});
+  assert.ok(cat.assets.large_image.endsWith('/cat02.jpg'));
+  assert.equal(activity({source:'custom',icon:'../private',title:'Custom'}).assets,undefined);
+  const song = activity({source:'video',title:'Song',art:'https://i.ytimg.com/vi/demo.jpg'});
+  assert.equal(song.assets.small_image,musicAssets.large_image);
+  assert.equal(song.assets.large_image,'https://i.ytimg.com/vi/demo.jpg');
 });
