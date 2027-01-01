@@ -12,7 +12,9 @@ struct App { const wchar_t* file; const char* id; };
 constexpr App apps[] = {
     {L"Figma.exe","figma"}, {L"Code.exe","code"}, {L"Code - Insiders.exe","code"},
     {L"Cursor.exe","cursor"}, {L"Slack.exe","slack"}, {L"Canva.exe","canva"},
-    {L"ChatGPT.exe","gpt"}, {L"Photoshop.exe","photoshop"}
+    {L"ChatGPT.exe","gpt"}, {L"Photoshop.exe","photoshop"},
+    {L"Adobe Premiere Pro.exe","premiere"}, {L"Adobe Premiere.exe","premiere"},
+    {L"Illustrator.exe","illustrator"}, {L"blender.exe","blender"}
 };
 
 // Only surface IDs for visible top-level windows (including minimized ones).

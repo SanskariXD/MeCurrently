@@ -1,17 +1,10 @@
 <div align="center">
   <img src="extension/icons/brand-128.png" width="68" alt="">
   <h1>MeCurrently</h1>
-  <p>Share what you’re playing, what you’re working on, or what you keep putting off.</p>
-  <p><a href="https://github.com/SanskariXD/MeCurrently/releases/download/v2.2.0/MeCurrently-Windows-v2.2.0.zip"><img src="https://img.shields.io/badge/Download_for_Windows-v2.2.0-cde9fb?style=for-the-badge&amp;labelColor=202329" alt="Download MeCurrently v2.2.0 for Windows"></a></p>
+  <p>Your work, your music and the occasional academic comeback. Right on Discord.</p>
+  <p><a href="https://github.com/SanskariXD/MeCurrently/releases/download/v2.3.0/MeCurrently-Windows-v2.3.0.zip"><img src="https://img.shields.io/badge/Download_for_Windows-v2.3.0-cde9fb?style=for-the-badge&amp;labelColor=202329" alt="Download MeCurrently v2.3.0 for Windows"></a></p>
   <p><a href="#installation">Installation</a> · <a href="#choosing-an-activity">Activity controls</a> · <a href="#supported-apps">Supported apps</a> · <a href="SECURITY.md">Verify a build</a></p>
 </div>
-
-<p align="center">
-  <img src="docs/discord-github.webp" width="48%" alt="Discord showing GitHub, Reviewing code, Approving my own mistakes.">
-  <img src="docs/discord-study.webp" width="48%" alt="Discord showing Academic comeback with a sleepy cat and Starting tomorrow since 2024.">
-</p>
-
-MeCurrently connects Chrome or Edge to Discord Desktop on Windows. Pick an open app, control YouTube playback, or let a sleepy cat announce your academic comeback.
 
 <p align="center">
   <img src="docs/music.webp" width="32%" alt="YouTube Music playback controls">
@@ -19,26 +12,26 @@ MeCurrently connects Chrome or Edge to Discord Desktop on Windows. Pick an open 
   <img src="docs/commit.webp" width="32%" alt="One last commit with a cat sticker">
 </p>
 
+MeCurrently turns open apps and tabs into Discord activities. Leave Figma open, switch to a reference tab and keep your design session on your profile. Pick music instead with one click.
+
+<p align="center">
+  <img src="docs/discord-github.webp" width="48%" alt="Discord showing GitHub, Reviewing code, Approving my own mistakes.">
+  <img src="docs/discord-study.webp" width="48%" alt="Discord showing Academic comeback with a sleepy cat and Starting tomorrow since 2024.">
+</p>
+
 ## Installation
 
 **Windows x64** · **Chrome or Edge** · **Discord Desktop**
 
-### 1. Download and extract
+| Step | What to do | Keep handy |
+| :--- | :--- | :--- |
+| **01 · Extract** | [Download the Windows ZIP](https://github.com/SanskariXD/MeCurrently/releases/download/v2.3.0/MeCurrently-Windows-v2.3.0.zip), [verify it](SECURITY.md) and extract it to a permanent folder. | The `windows` and `extension` folders |
+| **02 · Discord** | In the [Developer Portal](https://discord.com/developers/applications), choose **New Application** → **MeCurrently** → **General Information**. | Application ID (digits) |
+| **03 · Browser** | Open `chrome://extensions` or `edge://extensions`. Enable **Developer mode** → **Load unpacked** → select **extension**. | Extension ID (32 letters) |
 
-[Download the Windows ZIP](https://github.com/SanskariXD/MeCurrently/releases/download/v2.2.0/MeCurrently-Windows-v2.2.0.zip) and extract it to a folder you’ll keep. The source archives on GitHub omit the compiled Windows apps. [Check the build signatures and hashes](SECURITY.md) before installing. Windows publisher signing is still pending.
+**04 · Connect once**
 
-### 2. Copy two IDs
-
-| Where | What to click | What to copy |
-| --- | --- | --- |
-| [Discord Developer Portal](https://discord.com/developers/applications) | **New Application → MeCurrently → General Information** | **Application ID** · digits only |
-| `chrome://extensions` or `edge://extensions` | **Developer mode → Load unpacked → extension** inside the extracted folder | **Extension ID** · 32 letters |
-
-Keep the extension folder in place. You only need the two IDs. Never enter a password, client secret or Discord token.
-
-### 3. Connect once
-
-Open PowerShell in the extracted folder that contains **windows** and **extension**. Run the command for your browser. The installer asks for the extension ID first, then the Discord application ID.
+Open PowerShell in the extracted folder. Run one command below and enter the **extension ID first**, then the **application ID**. Keep your Discord token, password and client secret to yourself.
 
 **Chrome**
 
@@ -53,6 +46,8 @@ Open PowerShell in the extracted folder that contains **windows** and **extensio
 ```
 
 Reload MeCurrently on the extensions page. Open Discord Desktop, enable activity sharing, then open Figma or play a track. Pin MeCurrently to your toolbar to see what’s being shared. The browser starts the companion automatically.
+
+> Use the Windows ZIP. GitHub’s source archives omit the executables. GitHub build attestations are available. Windows may still show **Unknown publisher**.
 
 <details>
 <summary><strong>Already installed? Update in place</strong></summary>
@@ -91,7 +86,7 @@ Swipe or use the arrow keys to browse modes, then press **Set mode**. **Create**
 | | Browser | Windows |
 | --- | --- | --- |
 | Music | YouTube Music, YouTube watch pages | — |
-| Design | Figma, Canva, Photoshop | Figma, Canva, Photoshop |
+| Design | Figma, Canva, Photoshop | Figma, Canva, Photoshop, Illustrator, Premiere Pro, Blender |
 | AI | ChatGPT, Claude, Gemini | ChatGPT |
 | Development | VS Code web, GitHub, Vercel, LeetCode | VS Code, Cursor |
 | Work | Slack, Google Meet, Google Docs, Luma | Slack |
@@ -102,9 +97,13 @@ Both YouTube sources appear as **Listening to YouTube Music** with artwork, prog
 
 ## Privacy
 
+**I already have 47 tabs open. What would I do with yours?**
+
+Detection, preferences and activity selection run locally on your PC. MeCurrently has no analytics service or developer-operated relay. The extension talks to the Windows companion, which talks to Discord Desktop.
+
 Auto checks supported background tabs and minimized windows. A supported site can appear on your profile just because it’s open. Incognito and discarded tabs are ignored. Locking Windows or closing all browser windows clears activity. Reading without moving your mouse keeps it active.
 
-The extension sends activity data through a local companion to Discord Desktop. Work URLs, document names, prompts and window titles stay out of the Discord payload. Music shares playback metadata and a watch link. Discord receives public image links for artwork. App names and logos identify activities and imply no endorsement.
+Work URLs, document names, prompts and window titles stay out of the Discord payload. Music shares playback metadata and a watch link. Discord receives your chosen activity, including any custom text, and public artwork links. Your browser and Discord may fetch images from external hosts. App names and logos identify activities and imply no endorsement.
 
 <details>
 <summary><strong>Troubleshooting and removal</strong></summary>
@@ -127,9 +126,14 @@ node --test companion/host.test.cjs extension/worker.test.cjs
 node --build-sea companion/sea.json
 ```
 
-Both executables appear in `windows/`. Continue from installation step 2.
+Both executables appear in `windows/`. Continue from installation step 02.
 
 </details>
+
+## Contributors
+
+[Anjan Shetty](https://github.com/SanskariXD) · Creator and maintainer<br>
+ChatGPT by OpenAI · UI, implementation, tests and documentation
 
 ---
 

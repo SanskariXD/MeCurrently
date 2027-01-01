@@ -47,7 +47,6 @@ function label(value) {
 
 const iconFiles = {
   unavailable:'unavailable.jpg',
-  "amity": "amity.png",
   "canva": "canva.png",
   "cat00": "cat00.jpg",
   "cat02": "cat02.jpg",
@@ -65,7 +64,6 @@ const iconFiles = {
   "gemini": "gemini.png",
   "github": "github.png",
   "gpt": "gpt.png",
-  "iitm": "iitm.png",
   "leetcode": "leetcode.png",
   "luma": "luma.png",
   "meet": "meet.png",
@@ -76,6 +74,8 @@ const iconFiles = {
 };
 function iconUrl(key) {
   if (key === 'unavailable') return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/536aa38edb55c9805ba5b221f20569155740c644/extension/icons/unavailable.jpg';
+  if (['premiere','illustrator','blender'].includes(key))
+    return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/fd33dc52f5db53a1c3dd5d5e4a6f8fa79e02ab0f/extension/icons/' + key + '.png';
   if (!Object.hasOwn(iconFiles, key)) return undefined;
   return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/' + iconFiles[key];
 }
@@ -89,22 +89,26 @@ const appLinks = new Map([
   ['gemini',['Gemini','gemini.google.com']], ['github',['GitHub','github.com']],
   ['vercel',['Vercel','vercel.com']], ['leetcode',['LeetCode','leetcode.com']],
   ['meet',['Google Meet','meet.google.com']], ['docs',['Google Docs','docs.google.com']],
+  ['premiere',['Premiere Pro','www.adobe.com/products/premiere.html']],
+  ['illustrator',['Illustrator','www.adobe.com/products/illustrator.html']],
+  ['blender',['Blender','www.blender.org']],
   ['luma',['Luma','luma.com']]
 ]);
 // Only detected IDs choose an app name. A preset with the same icon keeps its title.
 const displayNames = new Map([
   ['code','Visual Studio Code'], ['photoshop','Adobe Photoshop'],
-  ['iitm','IIT Madras'], ['amity','Amity LMS']
 ]);
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
   if (track.source === 'custom') {
     const result = {type:0,details:title,state:label(track.artist) || 'Custom activity'};
-    const icon = iconUrl(track.app || track.icon);
+    const extra = typeof track.app === 'string' && /^[a-z]{2,24}$/.test(track.app) && label(track.appName);
+    const icon = iconUrl(track.app || track.icon) || (extra &&
+      'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/' + track.app + '.png');
     const link = appLinks.get(track.app);
-    result.name = displayNames.get(track.app) || link?.[0] || title;
-    const url = link ? 'https://' + link[1] + '/' : 'https://github.com/SanskariXD/MeCurrently';
+    result.name = displayNames.get(track.app) || link?.[0] || extra || title;
+    const url = link ? 'https://' + link[1] + (link[1].endsWith('.html') ? '' : '/') : 'https://github.com/SanskariXD/MeCurrently';
     result.buttons = [{label:link ? 'Open ' + link[0] : 'About MeCurrently', url}];
     result.details_url = url;
     if (icon) result.assets = {large_image:icon,large_text:link?.[0] || title,large_url:url};
@@ -193,6 +197,7 @@ function endpoints() {
 
 // A single local observer while desktop detection is enabled. Its stdout is a
 // small allowlist of IDs, never window titles, document paths or raw names.
+const desktopApps = ['figma','code','cursor','slack','canva','gpt','photoshop','premiere','illustrator','blender'];
 function observe(output, spawn = require('node:child_process').spawn) {
   const directory = require('node:sea').isSea() ? path.dirname(process.execPath) : path.resolve(__dirname,'../windows');
   const child = spawn(path.join(directory,'MeCurrentlyDetector.exe'),[String(process.pid)],
@@ -210,11 +215,11 @@ function observe(output, spawn = require('node:child_process').spawn) {
     if (stopped) return;
     if (id.startsWith('open:')) {
       const ids = new Set(id.slice(5).split(','));
-      const apps = ['figma','code','cursor','slack','canva','gpt','photoshop'].filter(key=>ids.has(key));
+      const apps = desktopApps.filter(key=>ids.has(key));
       output.write(encode({event:'focus',app:apps[0] || '',apps,game:ids.has('game')}));
       return;
     }
-    output.write(encode({event:'focus',app:['figma','code','cursor','slack','canva','gpt','photoshop'].includes(id) ? id : ''}));
+    output.write(encode({event:'focus',app:desktopApps.includes(id) ? id : ''}));
   });
   return () => { stopped = true; lines.close(); child.kill(); };
 }

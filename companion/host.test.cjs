@@ -136,7 +136,7 @@ test('Windows foreground helper starts and reports a safe first sample', {
     assert.equal(first.done, false, 'No initial desktop sample');
     assert.equal(first.value.value.event, 'focus');
     assert.ok(!first.value.value.unavailable, 'Windows foreground helper failed to start');
-    assert.ok(['','figma','code','cursor','slack','canva','gpt','photoshop'].includes(first.value.value.app));
+    assert.ok(['','figma','code','cursor','slack','canva','gpt','photoshop','premiere','illustrator','blender'].includes(first.value.value.app));
   } finally {
     clearTimeout(timeout);
     stop();
@@ -174,6 +174,8 @@ test('all detected apps use display names independently of details and preset ar
     const card=activity({source:'custom',app:app.id,title:app.title});
     assert.equal(card.name,({code:'Visual Studio Code',photoshop:'Adobe Photoshop'})[app.id] || app.name);
     assert.equal(card.details,app.title);
+    assert.ok(card.assets.large_image.endsWith('/' + app.id + '.png'),app.id);
+    assert.equal(card.buttons[0].url,card.details_url);
   }
   assert.equal(activity({source:'custom',icon:'figma',title:'Figma at 2 AM'}).name,'Figma at 2 AM');
 });
@@ -184,9 +186,9 @@ test('only allowlisted app IDs and a game flag cross the native boundary',async(
   child.kill=()=>{};
   const output=new PassThrough();
   const stop=require('./host.cjs').observe(output,()=>child);
-  child.stdout.write('open:game,figma,private-document,figma,gpt\r\n');
+  child.stdout.write('open:game,figma,private-document,figma,gpt,blender,illustrator,premiere,canva\r\n');
   const event=(await frames(output).next()).value.value;
-  assert.deepEqual(event,{event:'focus',app:'figma',apps:['figma','gpt'],game:true});
+  assert.deepEqual(event,{event:'focus',app:'figma',apps:['figma','canva','gpt','premiere','illustrator','blender'],game:true});
   stop();
 });
 test('Unavailable uses its standalone cover and retains the custom button',()=>{

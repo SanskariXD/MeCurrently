@@ -20,12 +20,12 @@ function choose(i) {
   index = (i + items.length) % items.length;
   selected = index === MODES.length ? 'mine' : items[index][0];
   $('mode').textContent = $('mode').title = items[index][0];
-  $('line').textContent = items[index][1] || 'Custom activity';
+  $('line').textContent = $('line').title = items[index][1] || 'Custom activity';
   [...deck.children].forEach((tile,n) => {
     let d = (n - index + items.length) % items.length;
     if (d > items.length / 2) d -= items.length;
     const a = Math.abs(d), visible = a <= 2, style = tile.style;
-    style.setProperty('--x', Math.sign(d) * [0,83,143][Math.min(a,2)] + 'px');
+    style.setProperty('--x', Math.sign(d) * [0,72,129][Math.min(a,2)] + 'px');
     style.setProperty('--y', [0,7,14][Math.min(a,2)] + 'px');
     style.setProperty('--angle', d * 10 + 'deg');
     style.setProperty('--scale', [1,.88,.72][Math.min(a,2)]);
@@ -136,7 +136,7 @@ async function refresh() {
   const summary = config.value === 'mine' ? config.custom?.[0] : config.value === 'random' ? 'Shuffle' : config.value;
   $('connection').textContent = !s.enabled ? 'Sharing off' : !connected ? 'Retry · ' + s.status :
     s.desktopError || 'Discord connected' + (config.value !== 'off' && config.priority !== 'pin' ? '  /  Fallback · ' + summary : '');
-  $('connection').title = s.status + ' — Click to retry';
+  $('connection').title = $('connection').textContent + ' — Click to retry';
   updateActions();
 }
 async function act(message, feedback) {
@@ -244,8 +244,9 @@ function showPicker(s) {
     picker.dataset.rows=key;
   }
   picker.value=s.config.priority==='pin' ? 'pinned' : s.choice || '';
+  $('choiceLabel').textContent = picker.value === 'pinned' ? 'Pinned' : picker.value ? 'Selected' : 'Auto';
   picker.disabled=!s.enabled || s.away || s.pausedForGame;
-  picker.title='Choose what to share on Discord';
+  picker.title=picker.selectedOptions[0]?.textContent || 'Choose what to share on Discord';
 }
 $('autoLink').onchange = () => {
   const choice=$('autoLink').value;
@@ -271,7 +272,7 @@ function now(s) {
     a?.source === 'custom' ? a.title : a ? 'Listening to YouTube Music' : 'No activity';
   $('nowTitle').textContent = text;
   const info = !s.enabled ? 'Playback controls still work' : s.away ? 'Resumes when you return' : s.pausedForGame ? 'Discord handles game activity' :
-    !a ? 'Play music or open a supported app' : a.source === 'custom' ? a.artist : [a.title,a.artist].filter(Boolean).join(' · ');
+    !a ? 'Play music or open a supported app' : a.source === 'custom' ? a.artist : 'Track details and playback progress';
   $('nowLine').textContent = $('nowLine').title = info;
   showPicker(s);
   const badge = $('badge');

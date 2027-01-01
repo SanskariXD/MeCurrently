@@ -1,7 +1,7 @@
 name: Windows package
 on:
   push:
-    branches: [main, 'preview/activity-fallback', 'release/v2.2.0']
+    branches: [main, 'preview/activity-fallback', 'release/v2.3.0']
   workflow_dispatch:
 
 permissions:
@@ -119,7 +119,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MeCurrently v2.2.0'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MeCurrently v2.3.0'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -130,7 +130,7 @@ jobs:
         with:
           name: MeCurrently-Windows
           path: package
-      - name: Verify package and publish v2.2.0
+      - name: Verify package and publish v2.3.0
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -140,25 +140,26 @@ jobs:
           cd package
           gh attestation verify SHA256SUMS.txt --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/windows.yml"
           sha256sum --check --strict SHA256SUMS.txt
-          test "$(jq -r .version extension/manifest.json)" = '2.2.0'
+          test "$(jq -r .version extension/manifest.json)" = '2.3.0'
           test -f windows/MeCurrently.exe
           test -f windows/MeCurrentlyDetector.exe
-          zip -q -r ../MeCurrently-Windows-v2.2.0.zip .
+          zip -q -r ../MeCurrently-Windows-v2.3.0.zip .
           cd ..
-          sha256sum MeCurrently-Windows-v2.2.0.zip > MeCurrently-Windows-v2.2.0.zip.sha256
+          sha256sum MeCurrently-Windows-v2.3.0.zip > MeCurrently-Windows-v2.3.0.zip.sha256
           cat > notes.md <<'NOTES'
           **Windows x64 · Chrome and Edge · Discord Desktop**
 
-          Download **MeCurrently-Windows-v2.2.0.zip** below. The source archives omit the compiled Windows companion.
+          Download **MeCurrently-Windows-v2.3.0.zip** below. The source archives omit the compiled Windows companion.
 
-          - Pick a running app or music from the popup, or let Auto prioritize your open tools.
-          - See the activity name, artwork and details on your Discord profile.
-          - Keep sharing while reading. Lock Windows to clear your activity.
-          - Pause MeCurrently for supported games and use nine built-in modes or your own custom text.
+          - A rounded dark popup with a compact activity picker, more space for playback and clearer mode controls.
+          - Windows detection for Premiere Pro, Illustrator and Blender, with app artwork and rotating lines. Canva gets fresh lines too.
+          - Updated screenshots and a shorter installation guide.
 
-          [Install or update](https://github.com/SanskariXD/MeCurrently#installation) · [Verify your download](https://github.com/SanskariXD/MeCurrently/blob/v2.2.0/SECURITY.md)
+          **Updating?** Replace both the extension and Windows companion. Keep the same folder path, rerun the installer and reload the extension.
+
+          [Install or update](https://github.com/SanskariXD/MeCurrently#installation) · [Verify your download](https://github.com/SanskariXD/MeCurrently/blob/v2.3.0/SECURITY.md)
 
           This package includes GitHub build attestations. The Windows binaries and scripts do not have a publisher certificate.
           NOTES
-          gh release create v2.2.0 MeCurrently-Windows-v2.2.0.zip MeCurrently-Windows-v2.2.0.zip.sha256 --target "$GITHUB_SHA" --title "MeCurrently v2.2.0 · Choose what you share" --notes-file notes.md --latest
-          gh release view v2.2.0 --json url,assets,isDraft,isPrerelease,tagName
+          gh release create v2.3.0 MeCurrently-Windows-v2.3.0.zip MeCurrently-Windows-v2.3.0.zip.sha256 --target "$GITHUB_SHA" --title "MeCurrently v2.3.0 · A little more room" --notes-file notes.md --latest
+          gh release view v2.3.0 --json url,assets,isDraft,isPrerelease,tagName
