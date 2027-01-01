@@ -15,6 +15,10 @@ MeCurrently gives Discord Desktop a little more personality. A compact browser e
 
 ## One popup, three ways to share
 
+![MeCurrently popup showing a track, detected Figma activity, and a personal cat mode](docs/popup-preview.webp)
+
+*Captured from the actual popup in Chrome with simulated playback and activity data.*
+
 | Now playing | Automatic activity | Personal modes |
 | --- | --- | --- |
 | YouTube Music and regular YouTube videos appear as **Listening**. | The active supported browser tab or Windows app sets your activity. | Set a custom status, shuffle the built-in jokes, or pin your own mode. |
