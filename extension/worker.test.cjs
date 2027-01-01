@@ -243,3 +243,13 @@ test('paused media at zero remains controllable without capturing unplayed video
   tick();
   assert.equal(entries.at(-1),null);
 });
+
+test('Figma preset keeps its name and uses the Figma logo without claiming detection', async()=>{
+  const {state,set}=setup();
+  await state();
+  await set({type:'configure',value:'Figma at 2 AM',priority:'pin'});
+  const {preview}=await state();
+  assert.equal(preview.title,'Figma at 2 AM');
+  assert.equal(preview.icon,'figma');
+  assert.equal(preview.app,undefined);
+});

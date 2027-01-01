@@ -10,9 +10,14 @@ $source = Join-Path $PSScriptRoot 'MeCurrently.exe'
 if (!(Test-Path -LiteralPath $source -PathType Leaf)) {
     throw 'MeCurrently.exe is missing. Download the Windows package or build the companion first.'
 }
+$detector = Join-Path $PSScriptRoot 'MeCurrentlyDetector.exe'
+if (!(Test-Path -LiteralPath $detector -PathType Leaf)) {
+    throw 'MeCurrentlyDetector.exe is missing. Extract the complete Windows package.'
+}
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 $exe = Join-Path $folder 'MeCurrently.exe'
 if ((Get-Item -LiteralPath $source).FullName -ne $exe) {
+    Copy-Item -LiteralPath $detector -Destination $folder -Force
     Copy-Item -LiteralPath $source -Destination $exe -Force
 }
 $config = @{ applicationId = $DiscordApplicationId } | ConvertTo-Json

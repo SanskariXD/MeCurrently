@@ -78,13 +78,28 @@ function iconUrl(key) {
   return 'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/' + iconFiles[key];
 }
 
+// Public landing pages only. Never forward an active tab or document URL.
+const appLinks = new Map([
+  ['figma',['Figma','www.figma.com']], ['gpt',['ChatGPT','chatgpt.com']],
+  ['slack',['Slack','slack.com']], ['photoshop',['Photoshop','photoshop.adobe.com']],
+  ['code',['VS Code','code.visualstudio.com']], ['cursor',['Cursor','cursor.com']],
+  ['canva',['Canva','www.canva.com']], ['claude',['Claude','claude.ai']],
+  ['gemini',['Gemini','gemini.google.com']], ['github',['GitHub','github.com']],
+  ['vercel',['Vercel','vercel.com']], ['leetcode',['LeetCode','leetcode.com']],
+  ['meet',['Google Meet','meet.google.com']], ['docs',['Google Docs','docs.google.com']],
+  ['luma',['Luma','luma.com']]
+]);
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
   if (track.source === 'custom') {
     const result = {type:0,details:title,state:label(track.artist) || 'Custom activity'};
     const icon = iconUrl(track.app || track.icon);
-    if (icon) result.assets = {large_image:icon,large_text:title};
+    const link = appLinks.get(track.app);
+    const url = link ? 'https://' + link[1] + '/' : 'https://github.com/SanskariXD/MeCurrently';
+    result.buttons = [{label:link ? 'Open ' + link[0] : 'About MeCurrently', url}];
+    result.details_url = url;
+    if (icon) result.assets = {large_image:icon,large_text:link?.[0] || title,large_url:url};
     return result;
   }
   const video = track.source === 'video';
@@ -170,39 +185,9 @@ function endpoints() {
 
 // A single local observer while desktop detection is enabled. Its stdout is a
 // small allowlist of IDs, never window titles, document paths or raw names.
-const focusScript = String.raw`
-$ErrorActionPreference = 'Stop'
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class ActiveWindow {
-  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint owner);
-}
-'@
-$apps = @{Figma='figma'; Code='code'; 'Code - Insiders'='code'; Cursor='cursor'; Slack='slack'; Canva='canva'; ChatGPT='gpt'; Photoshop='photoshop'}
-$previous = 'init'
-$parent = [System.Diagnostics.Process]::GetProcessById(PARENT_PID)
-while (-not $parent.HasExited) {
-  $value = 'none'
-  try {
-    [uint32]$owner = 0
-    [void][ActiveWindow]::GetWindowThreadProcessId([ActiveWindow]::GetForegroundWindow(), [ref]$owner)
-    $proc = [System.Diagnostics.Process]::GetProcessById($owner)
-    try { $name = $proc.ProcessName } finally { $proc.Dispose() }
-    if ($apps.ContainsKey($name)) { $value = $apps[$name] }
-  } catch {}
-  if ($value -ne $previous) {
-    [Console]::WriteLine($value)
-    $previous = $value
-  }
-  Start-Sleep -Milliseconds 1000
-}
-`;
-
 function observe(output, spawn = require('node:child_process').spawn) {
-  const shell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
-  const child = spawn(shell,['-NoProfile','-NonInteractive','-Command',focusScript.replace('PARENT_PID',String(process.pid))],
+  const directory = require('node:sea').isSea() ? path.dirname(process.execPath) : path.resolve(__dirname,'../windows');
+  const child = spawn(path.join(directory,'MeCurrentlyDetector.exe'),[String(process.pid)],
     {windowsHide:true,stdio:['ignore','pipe','ignore']});
   let stopped = false;
   function unavailable() {

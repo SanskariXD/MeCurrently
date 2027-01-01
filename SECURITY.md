@@ -6,11 +6,12 @@ MeCurrently is open source. The extension uses a local native messaging host rat
 
 Download only from the [official Windows package workflow](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml). Extract the archive before running anything.
 
-1. With the [GitHub CLI](https://cli.github.com/) installed, verify the signed manifest and executable. Run these commands in the extracted directory:
+1. With the [GitHub CLI](https://cli.github.com/) installed, verify the signed manifest and host executable. Run these commands in the extracted directory:
 
    ```powershell
    gh attestation verify SHA256SUMS.txt --repo SanskariXD/MeCurrently --signer-workflow SanskariXD/MeCurrently/.github/workflows/windows.yml
    gh attestation verify windows/MeCurrently.exe --repo SanskariXD/MeCurrently --signer-workflow SanskariXD/MeCurrently/.github/workflows/windows.yml
+   gh attestation verify windows/MeCurrentlyDetector.exe --repo SanskariXD/MeCurrently --signer-workflow SanskariXD/MeCurrently/.github/workflows/windows.yml
    ```
 
 2. **Only after verification succeeds**, check every file listed in the manifest without executing the installer:
@@ -37,7 +38,7 @@ GitHub provenance authenticates the build's origin; **it does not confer Windows
 
 ## Maintainer signing setup
 
-The Windows workflow supports Microsoft's [Artifact Signing](https://github.com/Azure/artifact-signing-action) using Azure federated identity (OIDC). It signs the final executable and installation/removal scripts, timestamps them, checks the signatures, then generates the package checksums and GitHub build attestations.
+The Windows workflow supports Microsoft's [Artifact Signing](https://github.com/Azure/artifact-signing-action) using Azure federated identity (OIDC). It signs the final companion and detector executables and installation/removal scripts, timestamps them, checks the signatures, then generates the package checksums and GitHub build attestations.
 
 - Create an Artifact Signing account and complete public-trust identity validation.
 - Configure an Azure app registration with a GitHub federated credential restricted to the main branch of this repository, and assign Artifact Signing Certificate Profile Signer on the intended profile.

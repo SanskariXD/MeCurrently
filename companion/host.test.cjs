@@ -5,6 +5,8 @@ const {once} = require('node:events');
 const {createServer} = require('node:net');
 const {activity, encode, frames, run} = require('./host.cjs');
 
+const project = 'https://github.com/SanskariXD/MeCurrently';
+const personalLinks = {details_url:project, buttons:[{label:'About MeCurrently',url:project}]};
 const musicAssets = {large_image:'https://raw.githubusercontent.com/SanskariXD/MeCurrently/3956ca54838f75d4a6d1de15a3e7fcfd21a2d16c/extension/icons/music.png',large_text:'YouTube Music'};
 
 test('formats listening and progress, and filters unsupported asset and track URLs', () => {
@@ -86,13 +88,13 @@ test('handshake, play, pause, reconnect and clear on shutdown', {timeout: 8000},
 
 test('formats regular YouTube and custom idle activity', () => {
   assert.deepEqual(activity({source:'video',title:'A video',artist:'Creator',url:'https://www.youtube.com/watch?v=test'}), {type:2,details:'A video',state:'Creator',assets:musicAssets,buttons:[{label:'Open on YouTube',url:'https://www.youtube.com/watch?v=test'}]});
-  assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity'});
+  assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity',...personalLinks});
   assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
 });
 
 test('sends both lines of a mode without playback details', () => {
   const payload = activity({source:'custom',title:'One last commit',artist:'Deployed a fix for the fix.',duration:80,position:3,rate:1});
-  assert.deepEqual(payload,{type:0,details:'One last commit',state:'Deployed a fix for the fix.'});
+  assert.deepEqual(payload,{type:0,details:'One last commit',state:'Deployed a fix for the fix.',...personalLinks});
 });
 
 test('desktop observer emits only allowlisted identifiers and stops with the host',async()=>{
@@ -140,4 +142,16 @@ test('app logos win over sticker choices, and music keeps album art',()=>{
   const song = activity({source:'video',title:'Song',art:'https://i.ytimg.com/vi/demo.jpg'});
   assert.equal(song.assets.small_image,musicAssets.large_image);
   assert.equal(song.assets.large_image,'https://i.ytimg.com/vi/demo.jpg');
+});
+
+test('work links use fixed public homepages and personal activities keep their own identity',()=>{
+  for (const [app,host] of [['figma','www.figma.com'],['gpt','chatgpt.com'],['slack','slack.com'],['photoshop','photoshop.adobe.com']]) {
+    const card=activity({source:'custom',app,title:'Work',url:'https://private.invalid/document'});
+    assert.equal(card.buttons[0].url,'https://'+host+'/');
+    assert.equal(card.assets.large_url,card.details_url);
+    assert.ok(!JSON.stringify(card).includes('private.invalid'));
+  }
+  const mode=activity({source:'custom',title:'Figma at 2 AM',icon:'figma'});
+  assert.ok(mode.assets.large_image.endsWith('/figma.png'));
+  assert.equal(mode.buttons[0].url,project);
 });

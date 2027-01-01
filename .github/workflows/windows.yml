@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26.x'
+      - run: .\companion\build-detector.cmd
       - name: Test Discord protocol against a Windows named pipe
         run: node --test companion/host.test.cjs extension/worker.test.cjs
       - name: Build the Windows companion
@@ -82,6 +83,7 @@ jobs:
         with:
           subject-path: |
             windows/MeCurrently.exe
+            windows/MeCurrentlyDetector.exe
             SHA256SUMS.txt
       - name: Verify signed build provenance
         shell: pwsh
@@ -91,6 +93,8 @@ jobs:
           gh attestation verify SHA256SUMS.txt --repo ${{ github.repository }} --signer-workflow "${{ github.repository }}/.github/workflows/windows.yml"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh attestation verify windows/MeCurrently.exe --repo ${{ github.repository }} --signer-workflow "${{ github.repository }}/.github/workflows/windows.yml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh attestation verify windows/MeCurrentlyDetector.exe --repo ${{ github.repository }} --signer-workflow "${{ github.repository }}/.github/workflows/windows.yml"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
