@@ -200,7 +200,7 @@ test('a detected editor and a manual mode with identical text use different icon
   const {chrome,state,context,set} = setup(true);
   chrome.windows.getLastFocused=async()=>({focused:false});
   await state();
-  for (const app of ['photoshop','code']) {
+  for (const app of ['photoshop','code','premiere','illustrator','blender','canva']) {
     runInNewContext("port.onMessage.fire({event:'focus',app:'"+app+"'})",context);
     await state();
     context.advance(15100);

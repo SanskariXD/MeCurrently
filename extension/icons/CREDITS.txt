@@ -1,11 +1,10 @@
 Brand marks belong to their respective owners and identify supported services.
-Cat stickers and Amity mark supplied from the project owner's saved artwork.
+Cat stickers supplied from the project owner's saved artwork.
 
 Sources for the rasterized logos
-https://github.com/gilbarbara/logos — Adobe Photoshop, Visual Studio Code, Cursor, Slack
+https://github.com/gilbarbara/logos — Adobe Premiere Pro, Adobe Illustrator, Blender, Adobe Photoshop, Visual Studio Code, Cursor, Slack
 https://github.com/homarr-labs/dashboard-icons — Google Meet, Docs, YouTube Music, LeetCode
 https://github.com/simple-icons/simple-icons (13.0.0) — Canva
-https://github.com/prakashvs613/2026-CV2090-IITM — IIT Madras
 https://github.com/campsite/campsite — Luma wordmark
 https://github.com/lobehub/lobe-icons — Figma, OpenAI, GitHub, Vercel, Gemini, Claude
 

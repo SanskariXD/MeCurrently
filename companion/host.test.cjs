@@ -136,7 +136,7 @@ test('Windows foreground helper starts and reports a safe first sample', {
     assert.equal(first.done, false, 'No initial desktop sample');
     assert.equal(first.value.value.event, 'focus');
     assert.ok(!first.value.value.unavailable, 'Windows foreground helper failed to start');
-    assert.ok(['','figma','code','cursor','slack','canva','gpt','photoshop'].includes(first.value.value.app));
+    assert.ok(['','figma','code','cursor','slack','canva','gpt','photoshop','premiere','illustrator','blender'].includes(first.value.value.app));
   } finally {
     clearTimeout(timeout);
     stop();
