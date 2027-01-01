@@ -4,7 +4,7 @@ MeCurrently is open source. The extension uses a local native messaging host rat
 
 ## Verify a downloaded build
 
-Download only from the [official Windows package workflow](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml). Extract the archive before running anything.
+Download the Windows ZIP from [GitHub Releases](https://github.com/SanskariXD/MeCurrently/releases) or the [official Windows package workflow](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml). Extract the archive before running anything.
 
 1. With the [GitHub CLI](https://cli.github.com/) installed, verify the signed manifest and host executable. Run these commands in the extracted directory:
 

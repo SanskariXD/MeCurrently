@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 function iconPath(key) {
-  return 'icons/' + key + (key.startsWith('cat') ? '.jpg' : '.png');
+  return 'icons/' + key + (key.startsWith('cat') || key === 'unavailable' ? '.jpg' : '.png');
 }
 function setIcon(element,key) {
   element.style.backgroundImage = 'url("' + iconPath(key) + '")';
@@ -135,7 +135,7 @@ async function refresh() {
   const connected = s.status === 'Discord connected';
   const summary = config.value === 'mine' ? config.custom?.[0] : config.value === 'random' ? 'Shuffle' : config.value;
   $('connection').textContent = !s.enabled ? 'Sharing off' : !connected ? 'Retry · ' + s.status :
-    s.desktopError || 'Discord connected' + (config.value !== 'off' && config.priority !== 'pin' ? '  /  Idle · ' + summary : '');
+    s.desktopError || 'Discord connected' + (config.value !== 'off' && config.priority !== 'pin' ? '  /  Fallback · ' + summary : '');
   $('connection').title = s.status + ' — Click to retry';
   updateActions();
 }
@@ -152,11 +152,11 @@ async function act(message, feedback) {
   finally {if (!control) loading--;}
 }
 $('apply').onclick = () => act({type:'configure',value:selected,priority:$('priority').value},
-  !$('share').checked ? 'Mode saved · Sharing is off' : $('priority').value === 'pin' ? 'Mode pinned' : 'Saved for idle time');
+  !$('share').checked ? 'Mode saved · Sharing is off' : $('priority').value === 'pin' ? 'Mode pinned' : 'Shown when no app or music is active');
 $('clear').onclick = () => act({type:'configure',value:'off'},'Mode cleared');
 $('shuffle').onclick = () => {
   $('priority').value = 'idle';
-  act({type:'configure',value:'random'},'Random mode each time playback stops');
+  act({type:'configure',value:'random'},'Shuffle when no app or music is active');
 };
 $('share').onchange = () => act({type:'sharing',enabled:$('share').checked});
 $('connection').onclick = () => act({type:'reconnect'},'Retrying connection');
@@ -193,6 +193,8 @@ function showSettings() {
   if (!config) return;
   $('auto').checked = config.auto;
   $('desktop').checked = config.desktop;
+  $('games').checked = config.games;
+  $('games').disabled = !config.desktop;
   $('order').value = config.workFirst ? 'work' : 'music';
   $('apps').replaceChildren();
   for (const app of APPS) {
@@ -220,15 +222,42 @@ function showSettings() {
   $('settings').scrollTop = 0;
 }
 $('rules').onclick = showSettings;
-$('autoLink').onclick = () => {
-  if (config?.priority === 'pin') act({type:'configure',value:'off',preferences:{auto:true}},'Automatic activity restored');
-  else showSettings();
+function showPicker(s) {
+  const picker = $('autoLink');
+  const rows = [['', 'Auto']];
+  if (s.config.priority === 'pin') rows.push(['pinned','Pinned']);
+  for (const item of s.available || []) {
+    const origin = item.web && item.desktop ? 'Browser + Windows' : item.web ? 'Browser' : 'Windows';
+    rows.push([item.id,item.name + ' · ' + origin]);
+  }
+  if (s.player?.track.paused) rows.push(['paused','YouTube Music · Paused']);
+  const key = JSON.stringify(rows);
+  if (picker.dataset.rows !== key) {
+    picker.replaceChildren();
+    for (const [id,text] of rows) {
+      const option = document.createElement('option');
+      option.value=id;
+      option.textContent=text;
+      option.disabled=id==='paused' || id==='pinned';
+      picker.append(option);
+    }
+    picker.dataset.rows=key;
+  }
+  picker.value=s.config.priority==='pin' ? 'pinned' : s.choice || '';
+  picker.disabled=!s.enabled || s.away || s.pausedForGame;
+  picker.title='Choose what to share on Discord';
+}
+$('autoLink').onchange = () => {
+  const choice=$('autoLink').value;
+  $('priority').value='idle';
+  act({type:'configure',choice}, choice ? 'Selected until closed or paused' : 'Automatic selection restored');
 };
+$('desktop').onchange=()=>{ $('games').disabled=!$('desktop').checked; };
 $('dismiss').onclick = () => $('settings').close();
 $('options').onsubmit = async event => {
   event.preventDefault();
   const preferences = {
-    auto:$('auto').checked, desktop:$('desktop').checked, workFirst:$('order').value === 'work',
+    games:$('games').checked, auto:$('auto').checked, desktop:$('desktop').checked, workFirst:$('order').value === 'work',
     disabled:APPS.filter(a => !$('allow-'+a.id).checked).map(a => a.id),
     lines:Object.fromEntries(APPS.map(a => [a.id,$('line-'+a.id).value.trim()]))
   };
@@ -238,13 +267,13 @@ $('options').onsubmit = async event => {
 function now(s) {
   const a = s.preview;
   const app = APPS.find(x => x.id === a?.app);
-  const text = !s.enabled ? 'Sharing off' : s.away ? 'Away · Activity cleared' :
+  const text = !s.enabled ? 'Sharing off' : s.away ? 'Screen locked' : s.pausedForGame ? 'Paused for game' :
     a?.source === 'custom' ? a.title : a ? 'Listening to YouTube Music' : 'No activity';
   $('nowTitle').textContent = text;
-  const info = !s.enabled ? 'Playback controls still work' : s.away ? 'Resumes when you return' :
-    !a ? 'Play music or focus a supported app' : a.source === 'custom' ? a.artist : [a.title,a.artist].filter(Boolean).join(' · ');
+  const info = !s.enabled ? 'Playback controls still work' : s.away ? 'Resumes when you return' : s.pausedForGame ? 'Discord handles game activity' :
+    !a ? 'Play music or open a supported app' : a.source === 'custom' ? a.artist : [a.title,a.artist].filter(Boolean).join(' · ');
   $('nowLine').textContent = $('nowLine').title = info;
-  $('autoLink').textContent = s.config.priority === 'pin' ? 'Unpin' : s.config.auto ? 'Auto' : 'Manual';
+  showPicker(s);
   const badge = $('badge');
   badge.hidden = !a || !s.enabled || s.away;
   if (badge.hidden) return;

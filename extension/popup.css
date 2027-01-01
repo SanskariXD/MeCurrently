@@ -82,3 +82,8 @@ header .tools,.check,#actual,#rules{display:flex;align-items:center;gap:12px}
 #savePrefs{background:#f4f4f6;flex:1;color:#101114}
 .row{height:42px}.deck{height:126px}footer{height:36px}.actions{margin-top:9px}
 header{height:49px}.player{height:180px}
+#autoLink{width:auto;max-width:144px;border:0;border-radius:16px;background:#21252b;padding:7px 8px;text-overflow:ellipsis;cursor:pointer}
+#autoLink:disabled{opacity:.6}
+#settings .check img{width:22px;height:22px;object-fit:contain;border-radius:5px}
+#apps .check{justify-content:flex-start}
+#apps .check input{margin-left:auto}

@@ -1,87 +1,125 @@
 <div align="center">
-  <img src="extension/icons/brand-128.png" width="72" alt="">
+  <img src="extension/icons/brand-128.png" width="68" alt="">
   <h1>MeCurrently</h1>
-  <p>Music, work, and the occasional academic comeback. All on your Discord profile.</p>
-  <a href="https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml"><img src="https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows build"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <p><a href="#installation"><strong>Install on Windows</strong></a> · <a href="#detection">Supported apps</a> · <a href="SECURITY.md">Verify a build</a></p>
+  <p>Share what you’re playing, what you’re working on, or what you keep putting off.</p>
+  <p><a href="https://github.com/SanskariXD/MeCurrently/releases/download/v2.2.0/MeCurrently-Windows-v2.2.0.zip"><img src="https://img.shields.io/badge/Download_for_Windows-v2.2.0-cde9fb?style=for-the-badge&amp;labelColor=202329" alt="Download MeCurrently v2.2.0 for Windows"></a></p>
+  <p><a href="#installation">Installation</a> · <a href="#choosing-an-activity">Activity controls</a> · <a href="#supported-apps">Supported apps</a> · <a href="SECURITY.md">Verify a build</a></p>
 </div>
 
 <p align="center">
-  <img src="docs/music.webp" width="32%" alt="YouTube Music playback controls">
-  <img src="docs/figma.webp" width="32%" alt="Figma activity with the app logo">
-  <img src="docs/commit.webp" width="32%" alt="One last commit preset with a cat sticker">
+  <img src="docs/discord-github.webp" width="48%" alt="Discord showing GitHub, Reviewing code, Approving my own mistakes.">
+  <img src="docs/discord-study.webp" width="48%" alt="Discord showing Academic comeback with a sleepy cat and Starting tomorrow since 2024.">
 </p>
 
-Control YouTube and YouTube Music from Chrome or Edge. Both appear as **Listening** on Discord, with artwork, progress and a link to the original video. When the music stops, MeCurrently can pick up your work activity or switch to a personal mode.
+MeCurrently connects Chrome or Edge to Discord Desktop on Windows. Pick an open app, control YouTube playback, or let a sleepy cat announce your academic comeback.
 
-## Detection
+<p align="center">
+  <img src="docs/music.webp" width="32%" alt="YouTube Music playback controls">
+  <img src="docs/figma.webp" width="32%" alt="Figma selected for Discord">
+  <img src="docs/commit.webp" width="32%" alt="One last commit with a cat sticker">
+</p>
 
-| | Browser | Windows desktop |
+## Installation
+
+**Windows x64** · **Chrome or Edge** · **Discord Desktop**
+
+### 1. Download and extract
+
+[Download the Windows ZIP](https://github.com/SanskariXD/MeCurrently/releases/download/v2.2.0/MeCurrently-Windows-v2.2.0.zip) and extract it to a folder you’ll keep. The source archives on GitHub omit the compiled Windows apps. [Check the build signatures and hashes](SECURITY.md) before installing. Windows publisher signing is still pending.
+
+### 2. Copy two IDs
+
+| Where | What to click | What to copy |
 | --- | --- | --- |
+| [Discord Developer Portal](https://discord.com/developers/applications) | **New Application → MeCurrently → General Information** | **Application ID** · digits only |
+| `chrome://extensions` or `edge://extensions` | **Developer mode → Load unpacked → extension** inside the extracted folder | **Extension ID** · 32 letters |
+
+Keep the extension folder in place. You only need the two IDs. Never enter a password, client secret or Discord token.
+
+### 3. Connect once
+
+Open PowerShell in the extracted folder that contains **windows** and **extension**. Run the command for your browser. The installer asks for the extension ID first, then the Discord application ID.
+
+**Chrome**
+
+```powershell
+.\windows\Install.ps1 -Browser Chrome
+```
+
+**Edge**
+
+```powershell
+.\windows\Install.ps1 -Browser Edge
+```
+
+Reload MeCurrently on the extensions page. Open Discord Desktop, enable activity sharing, then open Figma or play a track. Pin MeCurrently to your toolbar to see what’s being shared. The browser starts the companion automatically.
+
+<details>
+<summary><strong>Already installed? Update in place</strong></summary>
+
+Close the browser completely. Back up your existing folder and replace its contents with the extracted release, keeping the same folder path. Rerun the installer with your existing IDs, reopen the browser and reload the extension. Refresh any YouTube tabs.
+
+</details>
+
+## Choosing an activity
+
+Use the dropdown beside your Discord status to choose a running app or music. Browser and desktop instances of the same app share a single entry.
+
+| Control | What your friends see |
+| --- | --- |
+| **Auto** | Figma first, then ChatGPT, other supported tools, playing music and finally your fallback. Switch to **Music first** in settings if you prefer. |
+| **Choose an app** | The selected app until it closes or you switch to Auto. Selecting music lasts until playback stops or pauses. |
+| **Pin now** | The mode you picked, even while other apps are open. |
+| **If nothing else** | Your fallback when no supported work app or music is active. |
+| **Shuffle** | A different preset for each fallback session. |
+| **Discord off** | Clears MeCurrently while leaving playback controls available. |
+
+Swipe or use the arrow keys to browse modes, then press **Set mode**. **Create** saves a custom mode locally. In settings you can exclude apps and edit their second lines.
+
+### A few favourites
+
+| Mode | Second line |
+| --- | --- |
+| Figma | Just one more pixel. |
+| One last commit | Famous last words. |
+| Academic comeback | Starting tomorrow since 2024. |
+| Trust the process | The process is ChatGPT. |
+| Unavailable | Overbooked. Again. |
+
+## Supported apps
+
+| | Browser | Windows |
+| --- | --- | --- |
+| Music | YouTube Music, YouTube watch pages | — |
 | Design | Figma, Canva, Photoshop | Figma, Canva, Photoshop |
 | AI | ChatGPT, Claude, Gemini | ChatGPT |
 | Development | VS Code web, GitHub, Vercel, LeetCode | VS Code, Cursor |
 | Work | Slack, Google Meet, Google Docs, Luma | Slack |
 
-Focus a supported app for 15 seconds to switch activities. In **Activity settings**, turn individual apps on or off, change priorities, or write your own second line. Detected apps use their logos. Discord buttons open public homepages where available.
+Both YouTube sources appear as **Listening to YouTube Music** with artwork, progress and a link to the original track or video.
 
-### A few personal favourites
-
-| Mode | Second line |
-| --- | --- |
-| Figma at 2 AM | Moved it 1px. Moved it back. |
-| One last commit | Famous last words. |
-| Academic comeback | Starting tomorrow since 2024. |
-| Trust the process | The process is ChatGPT. |
-| Unavailable | Probably said yes to another project. |
-
-Swipe the covers and press **Set mode**. Choose **When idle** to fill gaps or **Always** to pin a mode. **Shuffle** picks a new fallback each idle session. **Clear mode** leaves automatic detection enabled.
-
-## How it works
-
-The extension selects an activity. A Windows companion sends it to Discord Desktop over a local connection. An optional C++ detector listens for foreground app changes. The browser starts the companion automatically.
-
-**Priority** runs from pinned mode to music, then work, then the idle fallback. **Work first** swaps music and work. Turning sharing off, locking the screen or stepping away for five minutes clears presence.
-
-## Installation
-
-**Windows x64 · Chrome or Edge · Discord Desktop**
-
-| Step | What to do |
-| --- | --- |
-| **1 · Download** | Open [Windows builds](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml), select a successful **main** run, and download **MeCurrently-Windows** under **Artifacts**. Sign in to GitHub if prompted. Extract to a permanent folder and [verify the files](SECURITY.md). |
-| **2 · Discord** | Create an application named **MeCurrently** in the [Developer Portal](https://discord.com/developers/applications). Copy **General Information → Application ID**. You only need this numeric ID. |
-| **3 · Browser** | Open `chrome://extensions` or `edge://extensions`. Enable **Developer mode → Load unpacked** and choose the extracted `extension` folder. Copy the 32-letter extension ID. |
-| **4 · Connect** | Open PowerShell inside the extracted folder. Replace both placeholders below and use your browser name. |
-
-```powershell
-.\windows\Install.ps1 -ExtensionId 'YOUR_EXTENSION_ID' -DiscordApplicationId 'YOUR_APPLICATION_ID' -Browser Chrome
-```
-
-For Edge, use `-Browser Edge`. Reload the extension, open Discord Desktop and enable activity sharing in Discord's privacy settings. Play a video and check your profile. Other people can see the activity buttons on supported clients.
-
-**Upgrading from 2.0** — Close the browser, replace the unpacked files and rerun the installer to copy both executables. Keep the browser and Discord running during use.
-
-<details>
-<summary>Troubleshooting and removal</summary>
-
-- **Companion unavailable** — Check the browser and extension ID, then confirm both executables are installed in `%LOCALAPPDATA%\MeCurrently`.
-- **Wrong activity** — Check pinned modes, exclusions and priority. Keep the app in focus for 15 seconds.
-- **Disconnected** — Open Discord Desktop and click the connection status in the popup to retry.
-- **Remove** — Close the browser, run `.\windows\Uninstall.ps1`, then remove the extension. This clears both browser registrations.
-
-</details>
+**Gaming** · The companion pauses its own presence for [recognized games](companion/foreground.cpp) and exclusive fullscreen Direct3D sessions. It may miss windowed or unlisted games. Switch off sharing in the popup to guarantee a pause while Discord handles the game.
 
 ## Privacy
 
-Work detection sends app identifiers and display text through the local companion. Window titles, prompts, document names and private work URLs stay out of the Discord payload. Incognito tabs are ignored. Playback separately shares media metadata, artwork and the watch link. Personal settings stay in local browser storage. Discord receives public image links for logos and stickers.
+Auto checks supported background tabs and minimized windows. A supported site can appear on your profile just because it’s open. Incognito and discarded tabs are ignored. Locking Windows or closing all browser windows clears activity. Reading without moving your mouse keeps it active.
 
-The project uses its own Discord application identity. App logos and links identify the activity and imply no endorsement. GitHub signs build provenance. Windows publisher signing depends on a verified certificate. [Security details](SECURITY.md)
+The extension sends activity data through a local companion to Discord Desktop. Work URLs, document names, prompts and window titles stay out of the Discord payload. Music shares playback metadata and a watch link. Discord receives public image links for artwork. App names and logos identify activities and imply no endorsement.
 
-## Development
+<details>
+<summary><strong>Troubleshooting and removal</strong></summary>
 
-On Windows, install Node.js 26 and Visual Studio Build Tools with the x64 C++ workload and Windows SDK. From the repository root run
+- **Companion missing** — Check your browser choice and extension ID. Both executables should be in `%LOCALAPPDATA%\MeCurrently`.
+- **Wrong activity** — Check your picker, pin, background tabs and minimized apps. Choose Auto to resume normal priority.
+- **Disconnected** — Open Discord Desktop and click the connection status in the popup.
+- **Remove** — Close the browser, run `.\windows\Uninstall.ps1` and remove the extension. The script clears both browser registrations.
+
+</details>
+
+<details>
+<summary><strong>Build from source</strong></summary>
+
+Install Node.js 26 and Visual Studio Build Tools with x64 C++ and the Windows SDK. From the project root run
 
 ```powershell
 .\companion\build-detector.cmd
@@ -89,6 +127,10 @@ node --test companion/host.test.cjs extension/worker.test.cjs
 node --build-sea companion/sea.json
 ```
 
-The two executables appear in `windows/`. Continue from installation step 2.
+Both executables appear in `windows/`. Continue from installation step 2.
 
-Made by [SanskariXD](https://github.com/SanskariXD) · [MIT license](LICENSE) · [Asset credits](extension/icons/CREDITS.txt)
+</details>
+
+---
+
+[Windows builds](https://github.com/SanskariXD/MeCurrently/actions/workflows/windows.yml) · [Release history](https://github.com/SanskariXD/MeCurrently/releases) · [Asset credits](extension/icons/CREDITS.txt) · [MIT license](LICENSE)

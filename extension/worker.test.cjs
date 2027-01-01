@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {runInNewContext} = require('node:vm');
 
-function setup() {
+function setup(desktop=false) {
   function event() {
     return {addListener(callback) { this.fire = callback; }};
   }
@@ -30,7 +30,7 @@ function setup() {
     alarms: {onAlarm: event(), create() {}}
   };
   let now = 1000;
-  chrome.storage.local.set({fallback:'off'});
+  chrome.storage.local.set({fallback:'off',config:{desktop}});
   const context = {URL, clearTimeout, setTimeout:()=>1, advance(ms){now+=ms;}, importScripts() {}, chrome, console, Date: {now: () => ++now}};
   runInNewContext(readFileSync(`${__dirname}/modes.js`, 'utf8'), context);
   runInNewContext(readFileSync(`${__dirname}/auto.js`, 'utf8'), context);
@@ -131,68 +131,73 @@ test('only approved domains map to apps and no document or chat titles leave det
   assert.doesNotMatch(JSON.stringify(data),/confidential|private/);
 });
 
-test('brief switches do not flicker, music and work swap priority, opt out takes effect immediately', async () => {
-  const {state,set,chrome,play,context} = setup();
-  let url='https://www.figma.com/design/xyz';
-  chrome.tabs.query=async()=>[{url}];
-  const tick=async ms=>{context.advance(ms);chrome.tabs.onActivated.fire();return state();};
-  await tick(0);
-  assert.equal((await tick(14000)).preview,null);
-  assert.equal((await tick(1100)).preview.app,'figma');
-  url='https://chatgpt.com/';
-  await tick(0);
-  assert.equal((await tick(5000)).preview.app,'figma');
-  url='https://www.figma.com/';
-  await tick(0);
+test('background tools outrank music, selection sticks until closed and exclusions apply',async()=>{
+  const {state,set,chrome,play}=setup();
+  let tabs=['chatgpt.com','www.figma.com','photoshop.adobe.com'];
+  chrome.tabs.query=async()=>tabs.map(host=>({url:'https://'+host+'/',active:false}));
   play(9,'Example','https://www.youtube.com');
+  const first=await state();
+  assert.equal(first.preview.app,'figma');
+  chrome.tabs.onActivated.fire();
+  assert.equal((await state()).preview.artist,first.preview.artist);
+  await set({type:'configure',choice:'gpt'});
+  assert.equal((await state()).preview.app,'gpt');
+  await set({type:'configure',choice:'music'});
+  assert.equal((await state()).preview.title,'Example');
+  await set({type:'configure',choice:''});
+  assert.equal((await state()).preview.app,'figma');
+  await set({type:'configure',preferences:{workFirst:false}});
   assert.equal((await state()).preview.title,'Example');
   await set({type:'configure',preferences:{workFirst:true,lines:{figma:'One final pixel'}}});
   assert.equal((await state()).preview.artist,'One final pixel');
   await set({type:'configure',preferences:{disabled:['figma']}});
-  assert.equal((await state()).preview.title,'Example');
+  assert.equal((await state()).preview.app,'gpt');
+  await set({type:'configure',choice:'photoshop'});
+  tabs.pop();
+  chrome.tabs.onRemoved.fire(123);
+  assert.equal((await state()).preview.app,'gpt');
+  assert.equal((await state()).choice,'');
 });
-
-test('desktop focus, lock, away, pin override and disabled detection', async()=>{
-  const {state,set,chrome,context}=setup();
-  chrome.windows.getLastFocused=async()=>({focused:false});
+test('Windows and web merge, game overrides pin, inactivity retains it, lock clears',async()=>{
+  const {state,set,chrome,context}=setup(true);
+  const snapshot=async game=>{
+    runInNewContext("port.onMessage.fire({event:'focus',apps:['figma','gpt','cursor'],game:"+game+"})",context);
+    return state();
+  };
   await state();
-  runInNewContext("port.onMessage.fire({event:'focus',app:'cursor'})",context);
-  await state();
-  context.advance(15100);
-  chrome.windows.onFocusChanged.fire();
-  assert.equal((await state()).preview.app,'cursor');
+  chrome.tabs.query=async()=>[{url:'https://chatgpt.com/'}];
+  const data=await snapshot(false);
+  assert.equal(data.preview.app,'figma');
+  assert.equal(data.available.filter(a=>a.id==='gpt').length,1);
+  assert.ok(data.available[1].desktop && data.available[1].web);
   await set({type:'configure',value:'Locked in',priority:'pin'});
-  assert.equal((await state()).preview.title,'Locked in');
-  for (const mode of ['locked','idle']) {
-    chrome.idle.queryState=async()=>mode;
-    chrome.idle.onStateChanged.fire();
-    assert.equal((await state()).preview,null);
-  }
-  chrome.idle.queryState=async()=> 'active';
+  assert.equal((await snapshot(true)).preview,null);
+  assert.equal((await snapshot(false)).preview.title,'Locked in');
+  chrome.idle.queryState=async()=> 'idle';
   chrome.idle.onStateChanged.fire();
   assert.equal((await state()).preview.title,'Locked in');
+  chrome.idle.queryState=async()=> 'locked';
+  chrome.idle.onStateChanged.fire();
+  assert.equal((await state()).preview,null);
+  chrome.idle.queryState=async()=> 'active';
+  chrome.idle.onStateChanged.fire();
+  await state();
+  assert.equal((await snapshot(false)).preview.title,'Locked in');
   await set({type:'configure',value:'off',preferences:{desktop:false}});
-  assert.equal((await state()).preview,null);
+  assert.equal((await state()).preview.app,'gpt');
 });
-
-test('incognito and background windows do not supply browser activity',async()=>{
-  const {state,chrome,context}=setup();
-  chrome.tabs.query=async()=>[{url:'https://github.com/',incognito:true}];
-  await state();
-  context.advance(20000);
-  chrome.tabs.onActivated.fire();
-  assert.equal((await state()).preview,null);
-  chrome.windows.getLastFocused=async()=>({focused:false});
-  chrome.tabs.query=async()=>[{url:'https://github.com/'}];
-  chrome.windows.onFocusChanged.fire();
-  await state();
-  context.advance(20000);
+test('incognito and discarded tabs ignored, no browser windows clears fallback',async()=>{
+  const {state,set,chrome}=setup();
+  chrome.tabs.query=async()=>[{url:'https://github.com/',incognito:true},{url:'https://figma.com/',discarded:true}];
+  await set({type:'configure',value:'Unavailable'});
+  assert.equal((await state()).preview.icon,'unavailable');
+  chrome.windows.getAll=async()=>[];
   chrome.windows.onFocusChanged.fire();
   assert.equal((await state()).preview,null);
 });
 
 test('a detected editor and a manual mode with identical text use different icons',async()=>{
-  const {chrome,state,context,set} = setup();
+  const {chrome,state,context,set} = setup(true);
   chrome.windows.getLastFocused=async()=>({focused:false});
   await state();
   for (const app of ['photoshop','code']) {
@@ -247,9 +252,9 @@ test('paused media at zero remains controllable without capturing unplayed video
 test('Figma preset keeps its name and uses the Figma logo without claiming detection', async()=>{
   const {state,set}=setup();
   await state();
-  await set({type:'configure',value:'Figma at 2 AM',priority:'pin'});
+  await set({type:'configure',value:'Figma',priority:'pin'});
   const {preview}=await state();
-  assert.equal(preview.title,'Figma at 2 AM');
+  assert.equal(preview.title,'Figma');
   assert.equal(preview.icon,'figma');
   assert.equal(preview.app,undefined);
 });

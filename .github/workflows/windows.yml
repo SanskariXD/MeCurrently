@@ -1,7 +1,7 @@
 name: Windows package
 on:
   push:
-    branches: [main, 'preview/activity-fallback']
+    branches: [main, 'preview/activity-fallback', 'release/v2.2.0']
   workflow_dispatch:
 
 permissions:
@@ -70,6 +70,14 @@ jobs:
         run: |
           cmd /c "windows\MeCurrently.exe < NUL"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Stage release documentation
+        shell: pwsh
+        run: |
+          Rename-Item docs original-docs
+          New-Item -ItemType Directory docs | Out-Null
+          foreach ($name in 'music','figma','commit','discord-github','discord-study') {
+            Copy-Item "original-docs/$name.webp" docs -ErrorAction Stop
+          }
       - name: Write SHA-256 package manifest
         shell: pwsh
         run: |
@@ -108,3 +116,49 @@ jobs:
             SECURITY.md
             SHA256SUMS.txt
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release MeCurrently v2.2.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MeCurrently-Windows
+          path: package
+      - name: Verify package and publish v2.2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd package
+          gh attestation verify SHA256SUMS.txt --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/windows.yml"
+          sha256sum --check --strict SHA256SUMS.txt
+          test "$(jq -r .version extension/manifest.json)" = '2.2.0'
+          test -f windows/MeCurrently.exe
+          test -f windows/MeCurrentlyDetector.exe
+          zip -q -r ../MeCurrently-Windows-v2.2.0.zip .
+          cd ..
+          sha256sum MeCurrently-Windows-v2.2.0.zip > MeCurrently-Windows-v2.2.0.zip.sha256
+          cat > notes.md <<'NOTES'
+          **Windows x64 · Chrome and Edge · Discord Desktop**
+
+          Download **MeCurrently-Windows-v2.2.0.zip** below. The source archives omit the compiled Windows companion.
+
+          - Pick a running app or music from the popup, or let Auto prioritize your open tools.
+          - See the activity name, artwork and details on your Discord profile.
+          - Keep sharing while reading. Lock Windows to clear your activity.
+          - Pause MeCurrently for supported games and use nine built-in modes or your own custom text.
+
+          [Install or update](https://github.com/SanskariXD/MeCurrently#installation) · [Verify your download](https://github.com/SanskariXD/MeCurrently/blob/v2.2.0/SECURITY.md)
+
+          This package includes GitHub build attestations. The Windows binaries and scripts do not have a publisher certificate.
+          NOTES
+          gh release create v2.2.0 MeCurrently-Windows-v2.2.0.zip MeCurrently-Windows-v2.2.0.zip.sha256 --target "$GITHUB_SHA" --title "MeCurrently v2.2.0 · Choose what you share" --notes-file notes.md --latest
+          gh release view v2.2.0 --json url,assets,isDraft,isPrerelease,tagName
