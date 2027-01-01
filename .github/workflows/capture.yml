@@ -1,0 +1,38 @@
+name: Capture popup documentation
+on:
+  push:
+    branches: ['docs/popup-capture']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.x'
+      - run: node docs/capture.cjs
+      - name: Capture the actual popup in Chrome
+        shell: pwsh
+        run: |
+          $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+          if (!(Test-Path $chrome)) { throw 'Chrome unavailable' }
+          $url = [Uri]::new((Resolve-Path extension/demo-board.html).Path).AbsoluteUri
+          $out = Join-Path $PWD 'popup.png'
+          $profile = Join-Path $env:RUNNER_TEMP 'mecurrently-capture'
+          Start-Process -FilePath $chrome -ArgumentList @('--headless=new','--no-first-run','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files','--window-size=1328,628','--virtual-time-budget=3000',"--user-data-dir=`"$profile`"","--screenshot=`"$out`"",$url) -Wait
+          if (!(Test-Path $out)) { throw 'No screenshot produced' }
+          Add-Type -AssemblyName System.Drawing
+          $img = [Drawing.Image]::FromFile($out)
+          $jpg = Join-Path $PWD 'popup.jpg'
+          $img.Save($jpg,[Drawing.Imaging.ImageFormat]::Jpeg)
+          $img.Dispose()
+          $data = [Convert]::ToBase64String([IO.File]::ReadAllBytes($jpg))
+          for ($i=0;$i -lt $data.Length;$i+=2500) {
+            Write-Host ("SCREENSHOT_DATA:" + $data.Substring($i,[Math]::Min(2500,$data.Length-$i)))
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Popup-preview
+          path: popup.jpg
