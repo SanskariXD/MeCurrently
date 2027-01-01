@@ -48,7 +48,7 @@ function label(value) {
 function activity(track, now = Date.now()) {
   const title = label(track?.title);
   if (!title) return null;
-  if (track.source === 'custom') return {type: 0, details: title, state: 'Custom activity'};
+  if (track.source === 'custom') return {type: 0, details: title, state: label(track.artist) || 'Custom activity'};
   const video = track.source === 'video';
   const artist = label(track.artist);
   const result = {type: video ? 3 : 2, details: title, state: artist || (video ? 'YouTube' : 'YouTube Music')};

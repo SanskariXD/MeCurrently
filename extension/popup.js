@@ -1,32 +1,190 @@
 const $ = id => document.getElementById(id);
-const sharing = $('sharing'), fallback = $('fallback'), art = $('art');
-let saving = false;
-const formatTime = value => { const seconds = Math.max(0, Math.floor(value || 0)); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); };
-async function render() {
-  try {
-    const state = await chrome.runtime.sendMessage({type:'state'});
-    if (!saving) { sharing.checked = state.enabled; sharing.disabled = false; fallback.value = state.fallback || 'off'; }
-    const track = state.preview;
-    const custom = track?.source === 'custom';
-    $('source').textContent = custom ? 'CUSTOM ACTIVITY' : track?.source === 'video' ? 'WATCHING · YOUTUBE' : track ? 'LISTENING · YOUTUBE MUSIC' : 'ACTIVITY';
-    $('title').textContent = track?.title || (state.enabled ? 'Waiting for activity' : 'Sharing is paused');
-    $('artist').textContent = track ? custom ? 'Shown when nothing is playing' : [track.artist, track.album].filter(Boolean).join(' · ') : 'YouTube or YouTube Music';
-    $('art-placeholder').textContent = custom ? '✳' : track?.source === 'video' ? '▶' : '♪';
-    let showArt = false;
-    try {const url = new URL(track?.art);showArt = url.protocol === 'https:' && /(^|\.)(googleusercontent\.com|ytimg\.com)$/.test(url.hostname);} catch {}
-    if (showArt) { if (art.getAttribute('src') !== track.art) art.src = track.art; art.hidden = false; }
-    else { art.hidden = true; art.removeAttribute('src'); }
-    $('art-placeholder').hidden = showArt;
-    const progress = track && !custom && Number.isFinite(track.duration) && track.duration > 0;
-    $('timeline').hidden = !progress;
-    if (progress) { $('progress').style.width = Math.max(0, Math.min(100, track.position / track.duration * 100)) + '%'; $('elapsed').textContent = formatTime(track.position); $('duration').textContent = formatTime(track.duration); }
-    $('status').textContent = state.status;
-    $('connection-dot').classList.toggle('online', state.status === 'Discord connected');
-  } catch { $('status').textContent = 'Could not reach the extension.'; }
+const deck = document.querySelector('.deck');
+const send = message => chrome.runtime.sendMessage(message);
+let items = MODES.slice(), index = 0, selected, config, player, dragging = false, timer, loading = false;
+function note(text) {
+  clearTimeout(timer);
+  $('notice').textContent = text;
+  $('notice').hidden = false;
+  timer = setTimeout(() => $('notice').hidden = true, 2300);
 }
-art.addEventListener('error', () => { art.hidden = true; $('art-placeholder').hidden = false; });
-async function change(message) { saving = true; sharing.disabled = true; fallback.disabled = true; try { await chrome.runtime.sendMessage(message); } finally { saving = false; fallback.disabled = false; await render(); } }
-sharing.addEventListener('change', () => change({type:'sharing', enabled:sharing.checked}));
-fallback.addEventListener('change', () => change({type:'fallback', value:fallback.value}));
-$('reconnect').addEventListener('click', () => chrome.runtime.sendMessage({type:'reconnect'}).catch(()=>{}));
-setInterval(render, 800); render();
+function choose(i) {
+  index = (i + items.length) % items.length;
+  selected = index === MODES.length ? 'mine' : items[index][0];
+  $('mode').textContent = $('mode').title = items[index][0];
+  $('line').textContent = items[index][1] || 'Custom activity';
+  [...deck.children].forEach((tile,n) => {
+    let d = (n - index + items.length) % items.length;
+    if (d > items.length / 2) d -= items.length;
+    const a = Math.abs(d), visible = a <= 2, style = tile.style;
+    style.setProperty('--x', Math.sign(d) * [0,83,143][Math.min(a,2)] + 'px');
+    style.setProperty('--y', [0,7,14][Math.min(a,2)] + 'px');
+    style.setProperty('--angle', d * 10 + 'deg');
+    style.setProperty('--scale', [1,.88,.72][Math.min(a,2)]);
+    style.zIndex = 4-a;
+    style.opacity = visible ? 1 : 0;
+    style.filter = 'brightness(' + [1,.85,.44][Math.min(a,2)] + ')';
+    style.pointerEvents = visible ? 'auto' : 'none';
+    tile.tabIndex = visible ? 0 : -1;
+    tile.setAttribute('aria-hidden', String(!visible));
+    tile.setAttribute('aria-pressed', String(!a));
+  });
+  updateActions();
+}
+function updateActions() {
+  const set = config?.value === selected && config?.priority === $('priority').value;
+  $('apply').textContent = set ? 'Mode set ✓' : 'Set mode';
+  $('shuffle').classList.toggle('active',config?.value === 'random');
+  $('shuffle').setAttribute('aria-pressed',String(config?.value === 'random'));
+  $('clear').hidden = !config || config.value === 'off';
+}
+function build() {
+  items = config.custom ? [...MODES,config.custom] : MODES.slice();
+  deck.replaceChildren();
+  items.forEach(([name,,art],i) => {
+    const tile = document.createElement('button');
+    tile.className = 'tile';
+    tile.style.backgroundPosition = (art % 3) * 50 + '% ' + Math.floor(art / 3) * 50 + '%';
+    tile.setAttribute('aria-label',name);
+    tile.title = name;
+    tile.onclick = () => { if (!swiped) choose(i); };
+    deck.append(tile);
+  });
+  choose(index);
+}
+let start, swiped = false;
+deck.onpointerdown = e => {start = e.clientX;swiped = false;};
+document.addEventListener('pointerup', e => {
+  if (start != null && Math.abs(e.clientX - start) > 25) {
+    swiped = true;
+    choose(index + (start > e.clientX ? 1 : -1));
+    setTimeout(() => swiped = false, 250);
+  }
+  start = null;
+});
+document.addEventListener('pointercancel', () => start = null);
+deck.onkeydown = e => {
+  if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    choose(index + (e.key === 'ArrowLeft' ? -1 : 1));
+    deck.focus();
+  }
+};
+$('prev').onclick = () => choose(index-1);
+$('next').onclick = () => choose(index+1);
+$('priority').onchange = updateActions;
+const stamp = n => Math.floor(n/60) + ':' + String(Math.floor(n%60)).padStart(2,'0');
+function clock() {
+  const t = player?.track;
+  if (!t || !t.duration || dragging) return;
+  const position = Math.max(0,Math.min(t.duration,t.position + (t.paused ? 0 : (Date.now()-player.received)/1000*t.rate)));
+  $('elapsed').textContent = stamp(position);
+  $('duration').textContent = stamp(t.duration);
+  $('seek').value = 1000*position/t.duration;
+  $('seek').style.setProperty('--pos',position/t.duration*100+'%');
+}
+function media() {
+  const t = player?.track;
+  $('title').textContent = $('title').title = t?.title || 'Nothing playing';
+  $('artist').textContent = t?.artist || (t ? '' : 'Start a song or video');
+  $('service').textContent = !t ? 'Now playing' : t.source === 'music' ? 'YouTube Music' : 'YouTube';
+  $('toggle').hidden = !t;
+  $('toggle').setAttribute('aria-label', t?.paused ? 'Play' : 'Pause');
+  $('glyph').setAttribute('d',t?.paused ? 'M6 3L21 12L6 21Z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
+  $('launch').hidden = !!t;
+  $('transport').hidden = !(t?.duration > 0);
+  $('open').hidden = true;
+  if (/^https:\/\/(music|www)\.youtube\.com\/watch\?v=/.test(t?.url)) {
+    $('open').href = t.url;
+    $('open').hidden = false;
+  }
+  const art = $('art');
+  const src = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|ytimg\.com)\//i.test(t?.art) ? t.art : '';
+  if ((art.getAttribute('src') || '') !== src) {
+    art.hidden = true;
+    if (src) art.src = src;
+    else art.removeAttribute('src');
+  }
+  clock();
+}
+$('art').onload = () => $('art').hidden = false;
+$('art').onerror = () => $('art').hidden = true;
+async function refresh() {
+  const s = await send({type:'state'});
+  const first = !config;
+  const changed = JSON.stringify(config?.custom) !== JSON.stringify(s.config.custom);
+  config = s.config;
+  if (first) {
+    $('priority').value = config.priority;
+    index = config.value === 'mine' && config.custom ? MODES.length : Math.max(0, MODES.findIndex(m => m[0] === config.value));
+  }
+  if (first || changed) build();
+  if (!dragging) {player = s.player;media();}
+  $('share').checked = s.enabled;
+  $('share').disabled = false;
+  const connected = s.status === 'Discord connected';
+  const summary = config.value === 'mine' ? config.custom?.[0] : config.value === 'random' ? 'Shuffle' : config.value;
+  const active = s.preview?.source === 'custom' ? s.preview.title : s.preview ? 'Now playing' : 'Idle';
+  $('connection').textContent = !s.enabled ? 'Sharing off' : !connected ? 'Retry · ' + s.status :
+    'Discord · ' + active + (config.value !== 'off' && s.preview?.source !== 'custom' ? '  /  Idle · ' + summary : '');
+  $('connection').title = s.status + ' — Click to retry';
+  updateActions();
+}
+async function act(message, feedback) {
+  if (loading) return;
+  loading = true;
+  try {
+    const result = await send(message);
+    if (!result?.ok) throw Error();
+    await refresh();
+    if (feedback) note(feedback);
+  } catch {note('Could not update. Reopen the tab and try again.');}
+  finally {loading = false;}
+}
+$('apply').onclick = () => act({type:'configure',value:selected,priority:$('priority').value},
+  !$('share').checked ? 'Mode saved · Sharing is off' : $('priority').value === 'pin' ? 'Mode pinned' : 'Saved for idle time');
+$('clear').onclick = () => act({type:'configure',value:'off'},'Mode cleared');
+$('shuffle').onclick = () => {
+  $('priority').value = 'idle';
+  act({type:'configure',value:'random'},'Random mode each time playback stops');
+};
+$('share').onchange = () => act({type:'sharing',enabled:$('share').checked});
+$('connection').onclick = () => act({type:'reconnect'},'Retrying connection');
+function control(action) {
+  if (!player) return;
+  act({type:'control',action,id:player.id,url:player.track.url,fraction:Number($('seek').value)/1000});
+}
+$('toggle').onclick = () => control('toggle');
+$('seek').oninput = () => {
+  dragging = true;
+  $('seek').style.setProperty('--pos',$('seek').value/10+'%');
+  $('elapsed').textContent = stamp($('seek').value*player.track.duration/1000);
+};
+$('seek').onchange = () => {dragging = false;control('seek');};
+$('seek').onblur = () => dragging = false;
+$('edit').onclick = () => {
+  $('customTitle').value = config?.custom?.[0] || '';
+  $('customLine').value = config?.custom?.[1] || '';
+  $('editor').showModal();
+};
+$('cancel').onclick = () => $('editor').close();
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('customTitle').value.trim();
+  if (!name) return $('customTitle').focus();
+  await act({type:'configure',custom:[name,$('customLine').value.trim(),items[index][2]]});
+  if (config?.custom?.[0] === name) {
+    $('editor').close();
+    choose(MODES.length);
+    $('edit').textContent = 'Edit mine';
+  }
+};
+async function poll() {
+  if (!loading) {
+    try {await refresh();$('edit').textContent = config.custom ? 'Edit mine' : '＋ Create';}
+    catch { $('connection').textContent = 'Extension unavailable · Retry'; }
+  }
+  setTimeout(poll,1000);
+}
+poll();
+setInterval(clock,300);

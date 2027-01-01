@@ -87,3 +87,8 @@ test('formats regular YouTube and custom idle activity', () => {
   assert.deepEqual(activity({source:'custom',title:'Exploring ideas',art:'https://i.ytimg.com/1.png'}), {type:0,details:'Exploring ideas',state:'Custom activity'});
   assert.equal(activity({source:'video',title:'A video',url:'https://www.youtube.com.evil.example/watch'}).buttons, undefined);
 });
+
+test('sends both lines of a mode without playback details', () => {
+  const payload = activity({source:'custom',title:'One last commit',artist:'Deployed a fix for the fix.',duration:80,position:3,rate:1});
+  assert.deepEqual(payload,{type:0,details:'One last commit',state:'Deployed a fix for the fix.'});
+});

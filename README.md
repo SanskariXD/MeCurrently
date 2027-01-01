@@ -1,8 +1,16 @@
 # MeCurrently
 
-A Windows companion and Chromium extension that show your current YouTube Music track or regular YouTube video in Discord. MeCurrently shares media details, artwork and progress when available. When no supported media is playing, it clears your activity by default. You can optionally choose a custom idle activity or a random preset in the popup. Turning sharing off always clears activity.
+A Windows companion and Chromium extension that show your current YouTube Music track or regular YouTube video in Discord. MeCurrently shares media details, artwork and progress when available. With no mode selected, stopping playback clears your activity. You can optionally choose a custom idle activity or a random preset in the popup. Turning sharing off always clears activity.
 
 The extension reads playback on `music.youtube.com` and `www.youtube.com/watch` and sends it through Native Messaging to the companion. The companion talks to Discord Desktop over a local Windows named pipe. There’s no hosted relay or Discord user token. The public Application ID identifies your app to Discord.
+
+## Player and activity modes
+
+Play, pause or seek the most recently active supported tab from the popup. The player remains usable with Discord sharing off. The extension reads only YouTube Music and standard YouTube watch pages.
+
+Swipe the covers, click one, or use arrow keys. Browsing does not publish a mode. Choose **When idle** to fill gaps in playback or **Always** to pin the mode over playback, then press **Set mode**. **Shuffle** picks a random built-in mode each idle session. **Clear mode** restores media-only activity. Editing the personal slot updates that mode immediately if selected. Its text stays in local browser storage and is sent to Discord only when shared. Artwork on the mode cards is local to the popup.
+
+The new companion is required for two-line mode text. Rebuild and reinstall it if upgrading from a previous release.
 
 ## Windows setup
 

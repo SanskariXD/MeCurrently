@@ -1,23 +1,35 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MeCurrently</title>
 <link rel="stylesheet" href="popup.css">
-<header><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h1>MeCurrently<span>.</span></h1><div id="connection-dot" class="dot" title="Connection status"></div></header>
+</head>
+<body>
+<header><h1><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>MeCurrently</h1>
+<label>Discord<input id="share" type="checkbox" role="switch" aria-label="Share on Discord" disabled></label></header>
 <main>
-  <section class="presence">
-    <div class="presence-heading"><span id="source">NOW PLAYING</span><span id="type">●</span></div>
-    <div class="media"><div class="art-frame"><img alt="" id="art" hidden><span id="art-placeholder" aria-hidden="true">♪</span></div><div class="copy"><strong id="title">Waiting for activity</strong><p id="artist">Play something on YouTube.</p></div></div>
-    <div class="timeline" id="timeline" hidden><div class="progress"><div id="progress"></div></div><div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div></div>
-  </section>
-  <section class="control">
-    <label class="sharing"><div><strong>Share on Discord</strong><p>Show your current activity</p></div><input type="checkbox" role="switch" id="sharing" disabled></label>
-    <div class="line"></div>
-    <label class="fallback" for="fallback"><strong>When nothing is playing</strong><p>Choose what to show instead.</p></label>
-    <select id="fallback" aria-label="Idle activity"><option value="off">Nothing — clear activity</option><option value="random">Random custom activity</option><option>Building something</option><option>Deep in thought</option><option>Exploring ideas</option><option>In focus mode</option></select>
-  </section>
-  <footer><div><span class="status-dot"></span><span id="status" role="status">Connecting to companion</span></div><button type="button" id="reconnect">Retry</button></footer>
+<section class="player" aria-label="Currently playing">
+<div class="cover"></div><img hidden id="art" alt="" referrerpolicy="no-referrer">
+<div class="shade"></div>
+<div class="top"><span id="service">Now playing</span><a id="open" target="_blank" rel="noopener noreferrer">Open ↗</a></div>
+<div class="middle"><div class="track"><h2 id="title">Nothing playing</h2><p id="artist">Start a song or video</p></div>
+<button id="toggle" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path id="glyph" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="transport" hidden>
+<span id="elapsed"></span><input type="range" min="0" max="1000" id="seek" aria-label="Seek"><span id="duration"></span>
+</div>
+<div id="launch"><a target="_blank" rel="noopener" href="https://music.youtube.com/">YouTube Music ↗</a><a target="_blank" rel="noopener" href="https://www.youtube.com/">YouTube ↗</a></div>
+</section>
+<section class="modes" aria-label="Activity modes">
+<div class="row"><h2>Activity modes</h2><button id="edit">＋ Create</button></div>
+<div class="deck" tabindex="0" role="group" aria-label="Choose a mode using arrow keys or swipe"></div>
+<div class="caption"><button id="prev" aria-label="Previous mode">‹</button><div aria-live="polite"><h3 id="mode"></h3><p id="line"></p></div><button id="next" aria-label="Next mode">›</button></div>
+<div class="actions"><select id="priority" aria-label="When to show the mode"><option value="idle">When idle</option><option value="pin">Always</option></select><button id="apply">Set mode</button><button id="shuffle" title="Random mode when idle" aria-label="Random mode when idle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-3m6-7q1-2 3-2h3m-3-3 3 3-3 3"/></svg></button></div>
+</section>
 </main>
-<script src="popup.js" type="module"></script>
-</html>
+<footer><button id="connection" title="Retry Discord connection"></button><button id="clear" hidden>Clear mode</button></footer>
+<dialog id="editor"><form id="form"><h2>My mode</h2><label>Activity<input id="customTitle" maxlength="32" required placeholder="Portfolio redesign"></label><label>Second line<input id="customLine" maxlength="60" placeholder="Final_final_v17.fig"></label><p>Uses the selected cover. Saving replaces your personal slot.</p><div class="actions"><button type="button" id="cancel">Cancel</button><button id="save">Save mode</button></div></form></dialog>
+<div id="notice" role="status" hidden></div>
+<script src="modes.js"></script><script src="popup.js"></script>
+</body></html>
