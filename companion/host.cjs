@@ -170,39 +170,9 @@ function endpoints() {
 
 // A single local observer while desktop detection is enabled. Its stdout is a
 // small allowlist of IDs, never window titles, document paths or raw names.
-const focusScript = String.raw`
-$ErrorActionPreference = 'Stop'
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class ActiveWindow {
-  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint owner);
-}
-'@
-$apps = @{Figma='figma'; Code='code'; 'Code - Insiders'='code'; Cursor='cursor'; Slack='slack'; Canva='canva'; ChatGPT='gpt'; Photoshop='photoshop'}
-$previous = 'init'
-$parent = [System.Diagnostics.Process]::GetProcessById(PARENT_PID)
-while (-not $parent.HasExited) {
-  $value = 'none'
-  try {
-    [uint32]$owner = 0
-    [void][ActiveWindow]::GetWindowThreadProcessId([ActiveWindow]::GetForegroundWindow(), [ref]$owner)
-    $proc = [System.Diagnostics.Process]::GetProcessById($owner)
-    try { $name = $proc.ProcessName } finally { $proc.Dispose() }
-    if ($apps.ContainsKey($name)) { $value = $apps[$name] }
-  } catch {}
-  if ($value -ne $previous) {
-    [Console]::WriteLine($value)
-    $previous = $value
-  }
-  Start-Sleep -Milliseconds 1000
-}
-`;
-
 function observe(output, spawn = require('node:child_process').spawn) {
-  const shell = path.join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
-  const child = spawn(shell,['-NoProfile','-NonInteractive','-Command',focusScript.replace('PARENT_PID',String(process.pid))],
+  const directory = require('node:sea').isSea() ? path.dirname(process.execPath) : path.resolve(__dirname,'../windows');
+  const child = spawn(path.join(directory,'MeCurrentlyDetector.exe'),[String(process.pid)],
     {windowsHide:true,stdio:['ignore','pipe','ignore']});
   let stopped = false;
   function unavailable() {
