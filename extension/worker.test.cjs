@@ -205,3 +205,41 @@ test('a detected editor and a manual mode with identical text use different icon
   await set({type:'configure',value:'One last commit',priority:'pin'});
   assert.equal((await state()).preview.icon,'cat09');
 });
+
+test('pending media controls never delay the sharing-off command', {timeout:2000}, async()=>{
+  const {state,play,chrome,set,sent}=setup();
+  play(7,'Track');
+  await state();
+  let release;
+  chrome.tabs.sendMessage=()=>new Promise(resolve=>{release=resolve;});
+  const waiting=set({type:'control',action:'toggle',id:7,url:''});
+  await set({type:'sharing',enabled:false});
+  assert.equal(sent.at(-1),null);
+  assert.equal((await state()).preview,null);
+  release({ok:true});
+  assert.equal((await waiting).ok,true);
+  assert.equal((await state()).preview,null);
+});
+
+test('paused media at zero remains controllable without capturing unplayed videos',()=>{
+  const entries=[];
+  class Media {}
+  const video=Object.assign(new Media(),{currentTime:0,duration:200,paused:true,ended:false,playbackRate:1});
+  const location=new URL('https://www.youtube.com/watch?v=12345678901');
+  let tick;
+  const context={URL,location,HTMLMediaElement:Media,navigator:{mediaSession:{metadata:{title:'Demo'}}},
+    document:{querySelector:q=>q.startsWith('video')?video:null,addEventListener(){}},
+    chrome:{runtime:{onMessage:{addListener(){}},sendMessage:async m=>entries.push(m.track)}},
+    setInterval:fn=>{tick=fn;}};
+  runInNewContext(readFileSync(`${__dirname}/player.js`,'utf8'),context);
+  assert.equal(entries.at(-1),null);
+  video.paused=false;
+  tick();
+  assert.equal(entries.at(-1).paused,false);
+  video.paused=true;
+  tick();
+  assert.equal(entries.at(-1).paused,true);
+  location.search='?v=98765432109';
+  tick();
+  assert.equal(entries.at(-1),null);
+});

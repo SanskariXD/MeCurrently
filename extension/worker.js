@@ -162,10 +162,20 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       if (!item || message.id !== item.id || message.url !== item.track.url ||
           !['toggle','seek'].includes(message.action)) return reply({ok:false});
       try {
-        const result = await chrome.tabs.sendMessage(item.id, {
+        // play() may wait indefinitely for a tab to become visible. Never hold
+        // the presence queue while waiting for a media response.
+        const response = chrome.tabs.sendMessage(item.id, {
           type:'control', action:message.action, url:item.track.url, fraction:message.fraction
         }, {frameId:0});
-        reply({ok:result?.ok === true});
+        let finished = false;
+        const finish = ok => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          reply({ok});
+        };
+        const timer = setTimeout(() => finish(false), 5000);
+        response.then(result => finish(result?.ok === true), () => finish(false));
       } catch { reply({ok:false}); }
     });
     return true;

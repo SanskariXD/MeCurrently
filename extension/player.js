@@ -2,6 +2,7 @@
   let lastKey = '';
   let lastSent = 0;
   let currentUrl;
+  let playedMedia, playedKey;
   function publish(force = false) {
     const media = document.querySelector('video.html5-main-video') ?? document.querySelector('video');
     const music = location.hostname === 'music.youtube.com';
@@ -14,7 +15,16 @@
     const artist = music ? metadata?.artist || bar?.querySelector('.byline a')?.textContent?.trim()
       : document.querySelector('ytd-video-owner-renderer #channel-name a')?.textContent?.trim() || metadata?.artist;
     const ad = document.querySelector('.html5-video-player.ad-showing');
-    const track = media && title && (!media.paused || media.currentTime > 0) && !media.ended && !ad ? {
+    // Retain the controls after a seek to zero, without picking up untouched previews.
+    const identity = JSON.stringify([trackId, title]);
+    if (!media || media.ended || media !== playedMedia || identity !== playedKey) {
+      playedMedia = playedKey = undefined;
+    }
+    if (media && title && !ad && !media.ended && (!media.paused || media.currentTime > 0)) {
+      playedMedia = media;
+      playedKey = identity;
+    }
+    const track = media && title && media === playedMedia && !media.ended && !ad ? {
       paused: media.paused, source: music ? 'music' : 'video', title, artist: artist || '', album: metadata?.album || '',
       art: metadata?.artwork?.at(-1)?.src || (!music && /^[A-Za-z0-9_-]{11}$/.test(trackId || '') ? 'https://i.ytimg.com/vi/' + trackId + '/hqdefault.jpg' : ''),
       url: trackId ? location.origin + '/watch?v=' + encodeURIComponent(trackId) : '',

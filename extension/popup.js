@@ -9,7 +9,7 @@ function setIcon(element,key) {
 }
 const deck = document.querySelector('.deck');
 const send = message => chrome.runtime.sendMessage(message);
-let items = MODES.slice(), index = 0, selected, config, player, dragging = false, timer, loading = false;
+let items = MODES.slice(), index = 0, selected, config, player, dragging = false, timer, loading = 0;
 function note(text) {
   clearTimeout(timer);
   $('notice').textContent = text;
@@ -140,15 +140,16 @@ async function refresh() {
   updateActions();
 }
 async function act(message, feedback) {
-  if (loading) return;
-  loading = true;
+  const control = message.type === 'control';
+  if (loading && !control && message.type !== 'sharing') return;
+  if (!control) loading++;
   try {
     const result = await send(message);
     if (!result?.ok) throw Error();
     await refresh();
     if (feedback) note(feedback);
   } catch {note('Could not update. Reopen the tab and try again.');}
-  finally {loading = false;}
+  finally {if (!control) loading--;}
 }
 $('apply').onclick = () => act({type:'configure',value:selected,priority:$('priority').value},
   !$('share').checked ? 'Mode saved · Sharing is off' : $('priority').value === 'pin' ? 'Mode pinned' : 'Saved for idle time');
