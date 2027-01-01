@@ -53,7 +53,7 @@ function build() {
     const tile = document.createElement('button');
     tile.className = 'tile';
     tile.style.backgroundPosition = (art % 3) * 50 + '% ' + Math.floor(art / 3) * 50 + '%';
-    if (i < MODES.length && Object.hasOwn(CATS,name)) setIcon(tile,CATS[name]);
+    if (i < MODES.length && Object.hasOwn(MODE_ICONS,name)) setIcon(tile,MODE_ICONS[name]);
     tile.setAttribute('aria-label',name);
     tile.title = name;
     tile.onclick = () => { if (!swiped) choose(i); };
@@ -251,7 +251,7 @@ function now(s) {
   const music = a.source !== 'custom';
   const manual = s.config.value === 'mine' ? s.config.custom : MODES.find(m=>m[0]===a.title);
   const key = music ? 'music' : app?.id || a.icon ||
-    (s.config.value !== 'mine' && Object.hasOwn(CATS,a.title) ? CATS[a.title] : '');
+    (s.config.value !== 'mine' && Object.hasOwn(MODE_ICONS,a.title) ? MODE_ICONS[a.title] : '');
   badge.title = music ? 'YouTube Music' : app?.name || a.title;
   if (key) setIcon(badge,key);
   else {

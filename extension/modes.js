@@ -35,7 +35,8 @@ globalThis.APPS = [
 ].map(([id,name,title,hosts,lines],art)=>({id,name,title,hosts,lines,art}));
 
 // Manual modes and detected work are separate even when their text matches.
-globalThis.CATS = {
+globalThis.MODE_ICONS = {
+  'Figma at 2 AM':'figma',
   'One last commit':'cat09',
   'Academic comeback':'cat02',
   'Let him cook':'cat11',

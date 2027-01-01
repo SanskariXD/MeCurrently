@@ -116,7 +116,7 @@ async function reconcile(probe = false) {
   const track = decide({enabled,away,pin:priority === 'pin' ? fallback : null,workFirst,work,music,fallback});
   if (track?.source === 'custom') {
     // A real app always wins over a similarly named personal mode.
-    track.icon = track.app || (value !== 'mine' && Object.hasOwn(CATS,title) ? CATS[title] : '');
+    track.icon = track.app || (value !== 'mine' && Object.hasOwn(MODE_ICONS,title) ? MODE_ICONS[title] : '');
   }
   await chrome.storage.session.set({preview: track});
   let adjusted = track;
